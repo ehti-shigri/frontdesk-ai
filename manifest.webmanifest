@@ -1,0 +1,10 @@
+{
+  "name": "FrontDesk AI",
+  "short_name": "FrontDesk",
+  "description": "Chatbots, booking and lead capture for local businesses.",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0d1620",
+  "theme_color": "#0f5c3e",
+  "icons": []
+}
