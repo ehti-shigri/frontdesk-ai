@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SalamDesk — Every Customer, Warmly Greeted</title>
+  <title>Greetease — Greet Every Customer, With Ease</title>
   <meta name="description" content="Website and WhatsApp chatbots, appointment booking and lead capture for clinics, salons and local businesses.">
   <meta name="theme-color" content="#0f5c3e">
   <link rel="manifest" href="manifest.webmanifest">
@@ -687,7 +687,7 @@ body.theme-editorial .footer-bottom { border-top-color: rgba(246,241,231,.22); }
 
   <script>
 /*
-  SalamDesk — demo data
+  Greetease — demo data
   ------------------------
   This file only contains the sample businesses.
   When we add a real client, app.js copies this same template
@@ -872,8 +872,8 @@ function makeClientTemplate(form) {
     conversations: [],
     paymentLink: "",
     chatsUsed: 0,
-    activity: ["Workspace created from the SalamDesk template."],
-    notifications: ["Workspace created from the SalamDesk template."]
+    activity: ["Workspace created from the Greetease template."],
+    notifications: ["Workspace created from the Greetease template."]
   };
 }
 
@@ -1034,7 +1034,7 @@ async function askWithFallback(providers, question, businessInfo, language) {
 </script>
   <script>
 /*
-  SalamDesk — Version 2
+  Greetease — Version 2
   ------------------------
   Plain JavaScript, no framework, taake koi bhi student parh sake.
   Har function ke upar ek chhota comment hai ke woh karta kya hai.
@@ -1114,13 +1114,13 @@ function saveSession() {
 
 /*
   Demo login for Version 2.
-  Admin:  admin@salamdesk.com / admin123
+  Admin:  admin@greetease.com / admin123
   Client: client ka email / client123
   Live version mein yehi login Supabase Auth se hoga, jo free tier mein milta hai.
 */
 function tryLogin(email, password) {
   email = String(email || "").trim().toLowerCase();
-  if (email === "admin@salamdesk.com" && password === "admin123") {
+  if (email === "admin@greetease.com" && password === "admin123") {
     session = { role: "admin", name: "Admin", email: email };
   } else {
     var client = state.clients.find(function (item) {
@@ -1263,8 +1263,8 @@ function renderFooter() {
       '<div class="footer-grid">' +
 
         '<div class="footer-brand">' +
-          '<div class="logo"><span class="logo-mark">S</span>' +
-          "<span>SalamDesk<small>Every customer, warmly greeted</small></span></div>" +
+          '<div class="logo"><span class="logo-mark">G</span>' +
+          "<span>Greetease<small>Greet every customer, with ease</small></span></div>" +
           '<p class="muted">Website aur WhatsApp chatbot jo customer ke sawalon ka jawab deta hai, ' +
           "appointment book karta hai aur har lead aapke dashboard mein bhej deta hai, " +
           "chahe team busy ho ya dukaan band.</p>" +
@@ -1290,7 +1290,7 @@ function renderFooter() {
 
         '<nav class="footer-col" aria-label="Company">' +
           "<h4>Company</h4>" +
-          '<button data-action="go" data-view="public">About SalamDesk</button>' +
+          '<button data-action="go" data-view="public">About Greetease</button>' +
           '<button data-action="go" data-view="public">Pricing</button>' +
           '<button data-action="go" data-view="privacy">Privacy policy</button>' +
           '<button data-action="go" data-view="terms">Terms of service</button>' +
@@ -1300,14 +1300,14 @@ function renderFooter() {
           "<h4>Rabta karein</h4>" +
           '<p class="muted">Sawal ho ya demo chahiye ho, email karein. ' +
           "Hum ek working day ke andar jawab dete hain.</p>" +
-          '<p><a href="mailto:hello@salamdesk.com">hello@salamdesk.com</a></p>' +
+          '<p><a href="mailto:hello@greetease.com">hello@greetease.com</a></p>' +
           '<p class="muted small">Lahore, Pakistan<br>UK, UAE aur US clients ke liye online setup</p>' +
         "</div>" +
 
       "</div>" +
 
       '<div class="footer-bottom">' +
-        "<span>© " + year + " SalamDesk. All rights reserved.</span>" +
+        "<span>© " + year + " Greetease. All rights reserved.</span>" +
         '<span class="muted">Sample businesses demo ke liye hain. ' +
         "Card payment mehfooz payment provider ke zariye hoti hai, card detail hamare paas nahi aati.</span>" +
       "</div>" +
@@ -1324,7 +1324,7 @@ function renderTopBar() {
 
   return (
     '<header class="topbar">' +
-      '<div class="logo"><div class="logo-mark">S</div><div>SalamDesk<small>EVERY CUSTOMER, WARMLY GREETED</small></div></div>' +
+      '<div class="logo"><div class="logo-mark">G</div><div>Greetease<small>GREET WITH EASE</small></div></div>' +
       '<nav class="nav">' +
         navButton("public", "Demo Page") +
         navButton("admin", "Admin Dashboard") +
@@ -1374,7 +1374,7 @@ function renderPublicPage() {
         "<div>" +
           '<div class="eyebrow">For clinics, salons & local businesses</div>' +
           "<h1>Your front desk, answering customers 24/7.</h1>" +
-          "<p>SalamDesk replies on your website and WhatsApp, shares prices, books appointments and saves every lead — even when your team is busy or closed.</p>" +
+          "<p>Greetease replies on your website and WhatsApp, shares prices, books appointments and saves every lead — even when your team is busy or closed.</p>" +
           '<div class="hero-actions">' +
             '<button class="btn light" data-action="open-chat" data-id="' + selectedClient().id + '">See a live demo</button>' +
             '<button class="btn" style="background:transparent;border-color:#7d968a;color:#f3efe4" data-action="go" data-view="admin">Open Admin Dashboard</button>' +
@@ -1491,7 +1491,7 @@ function renderLegalPage(kind) {
       "<p>Har client ka data alag rakha jata hai. Ek client doosre ka data nahi dekh sakta. Customer ki maloomat kisi ko bechi nahi jati.</p>" +
       "<p>AI jawab ke liye sirf business ki maloomat model ko di jati hai. Hassas data free AI tier par nahi bheja jata.</p>" +
       "<p>Apna data delete karwana ho to business se ya hum se rabta karein, hum hata denge.</p>"
-    : "<p>SalamDesk chatbot, booking aur lead capture ki service deta hai. Har plan mein chats ki had likhi hoti hai, us se zyada istemal par bara plan lagega.</p>" +
+    : "<p>Greetease chatbot, booking aur lead capture ki service deta hai. Har plan mein chats ki had likhi hoti hai, us se zyada istemal par bara plan lagega.</p>" +
       "<p>Monthly fees mein hosting, chatbot aur API ka kharcha shamil hai. WhatsApp number client ka apna hoga.</p>" +
       "<p>Chatbot sirf business ki di gayi maloomat se jawab deta hai. Ghalat maloomat business de to jawab bhi waisa hoga, is liye prices aur timings theek rakhna business ki zimmedari hai.</p>" +
       "<p>Service kabhi bhi band ki ja sakti hai. Band karne par client apna data CSV ya backup file mein le sakta hai.</p>";
@@ -1510,7 +1510,7 @@ function renderArticle() {
       '<h1 style="font-size:38px;line-height:1.15;margin:16px 0">' + escapeHtml(article.title) + "</h1>" +
       '<p style="font-size:17px">' + escapeHtml(article.text) + "</p>" +
       "<p>Har local business ki sab se bari mushkil ye hai ke customer sawal poochta hai, lekin team us waqt busy hoti hai. Jawab late ho to customer doosri jagah chala jata hai. Isi liye pehla jawab foran milna chahiye, chahe woh price ho, timing ho ya appointment ki maloomat.</p>" +
-      "<p>SalamDesk isi kaam ke liye hai. Chatbot business ki apni services, prices aur FAQs se jawab deta hai, appointment save karta hai aur har lead dashboard mein bhej deta hai. Team ko sirf confirm karna hota hai.</p>" +
+      "<p>Greetease isi kaam ke liye hai. Chatbot business ki apni services, prices aur FAQs se jawab deta hai, appointment save karta hai aur har lead dashboard mein bhej deta hai. Team ko sirf confirm karna hota hai.</p>" +
       "<p>Shuruaat chhoti rakhein: pehle website chatbot, phir WhatsApp booking, phir reminders. Is tarah kharcha bhi kam rehta hai aur result bhi saaf nazar aata hai.</p>" +
       '<div class="row-actions" style="margin-top:22px">' +
         '<button class="btn" data-action="open-chat" data-id="' + selectedClient().id + '">Live demo dekho</button>' +
@@ -1556,7 +1556,7 @@ function renderLogin() {
       "<h1 style=\"font-size:30px;margin:0 0 8px\">Login</h1>" +
       '<p class="muted">Admin ko saare clients dikhenge. Client ko sirf apna dashboard dikhega.</p>' +
       '<form id="loginForm" class="form-grid">' +
-        '<div class="full">' + field("Email", "email", "admin@salamdesk.com", true, "email") + "</div>" +
+        '<div class="full">' + field("Email", "email", "admin@greetease.com", true, "email") + "</div>" +
         '<div class="full">' + field("Password", "password", "Password", true, "password") + "</div>" +
         '<div class="full"><button class="btn" type="submit" style="width:100%">Login</button></div>' +
       "</form>" +
@@ -1674,7 +1674,7 @@ function renderAutomation() {
         '<textarea rows="9" readonly>' + escapeHtml(setup.emailText) + "</textarea>" +
         '<div class="row-actions" style="margin-top:12px">' +
           '<a class="btn" href="mailto:' + escapeHtml(setup.email) +
-            "?subject=" + encodeURIComponent("Your SalamDesk is ready") +
+            "?subject=" + encodeURIComponent("Your Greetease is ready") +
             "&body=" + encodeURIComponent(setup.emailText) + '">Email bhejo</a>' +
           '<button class="btn ghost" data-action="copy-setup-email">Email copy karo</button>' +
           '<button class="btn ghost" data-action="open-client" data-id="' + escapeHtml(setup.clientId) + '">Client dashboard kholo</button>' +
@@ -2262,7 +2262,7 @@ function handleAction(action, data) {
     showToast("Logout ho gaya.");
   }
   if (action === "demo-admin") {
-    tryLogin("admin@salamdesk.com", "admin123");
+    tryLogin("admin@greetease.com", "admin123");
     state.view = "admin";
   }
   if (action === "demo-client") {
@@ -2390,7 +2390,7 @@ function autoSetupClient(form) {
 
   var emailText =
     "Assalamualaikum,\n\n" +
-    "Payment mil gayi hai aur aapka SalamDesk tayyar hai.\n\n" +
+    "Payment mil gayi hai aur aapka Greetease tayyar hai.\n\n" +
     "1. Apna chatbot yahan test karein:\n" + chatLink + "\n\n" +
     "2. Booking link apne customers ko bhejein:\n" + bookingLink + "\n\n" +
     "3. Website par chat bubble lagane ke liye ye ek line code apni website mein dal dein:\n" +
@@ -2400,7 +2400,7 @@ function autoSetupClient(form) {
     "4. Apne dashboard mein services, prices aur timings theek kar lein. " +
     "Login isi email par hoga.\n\n" +
     "Koi masla ho to isi email par jawab dein, hum madad karenge.\n\n" +
-    "Shukriya,\nSalamDesk team";
+    "Shukriya,\nGreetease team";
 
   state.lastSetup = {
     clientId: client.id,
@@ -2779,14 +2779,14 @@ render();
 
 /*
   Debug helper — browser console mein ye likh kar dekho:
-    SalamDeskDebug.state()     saara data
-    SalamDeskDebug.clients()   sirf clients ki list
-    SalamDeskDebug.session()   kaun login hai
-    SalamDeskDebug.reset()     demo data reset
+    GreeteaseDebug.state()     saara data
+    GreeteaseDebug.clients()   sirf clients ki list
+    GreeteaseDebug.session()   kaun login hai
+    GreeteaseDebug.reset()     demo data reset
 */
 if (typeof window !== "undefined" &&
     (window.location.protocol === "file:" || window.location.hostname === "localhost")) {
-  window.SalamDeskDebug = {
+  window.GreeteaseDebug = {
     state: function () { return state; },
     clients: function () { return state.clients; },
     session: function () { return session; },
