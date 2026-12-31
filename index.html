@@ -685,6 +685,568 @@ body.theme-editorial .footer-bottom { border-top-color: rgba(246,241,231,.22); }
   <!-- Small popup message, for example: "Client added" -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <!-- Tartib zaroori hai: pehle config, phir database, phir app. -->
+  <script>
+/*
+  Greetease — live config
+  ------------------------
+  Ye asal Supabase project ki public maloomat hai.
+  Publishable key browser mein ja sakti hai, kyunke data ki
+  hifazat Row Level Security karti hai.
+
+  service_role key aur AI keys yahan KABHI nahi dalni.
+  Woh sirf server par rehti hain.
+
+  Agar supabaseUrl aur supabaseAnonKey khali kar do,
+  to system purane demo mode mein chalega.
+*/
+
+var FRONTDESK_CONFIG = {
+  siteName: "Greetease",
+
+  // Supabase project ka address.
+  supabaseUrl: "https://hvnotebmjcrukiswwirk.supabase.co",
+
+  // Supabase ki publishable (public) key.
+  supabaseAnonKey: "sb_publishable_g4bymsNcqbEOowZGFTb7wA_gUekSEoi",
+
+  // Cloudflare Worker ka address, jahan se AI jawab aata hai.
+  // Khali hai, is liye chatbot abhi rules wale jawab deta hai.
+  workerUrl: "",
+
+  // Paddle ke plan IDs payment wale step mein bhare jayenge.
+  paddle: {
+    starterPriceId: "",
+    growthPriceId: "",
+    premiumPriceId: ""
+  }
+};
+
+</script>
+  <script>
+/*
+  Greetease — Supabase data layer (Sprint 1)
+  ---------------------------------------------
+  Ye file asal login aur asal database se jodti hai.
+
+  Kaise kaam karti hai:
+  1. Config mein Supabase ka address aur anon key ho to LIVE mode.
+  2. Config khali ho to DEMO mode: purana demo bilkul waisa hi chalega,
+     ye file kuch nahi karegi.
+  3. Login Supabase Auth se hota hai (email + password).
+  4. Role "profiles" table se milta hai: admin ya client.
+  5. Har client sirf apna data le sakta hai. Ye hifazat database ki
+     Row Level Security karti hai, sirf is code par bharosa nahi hai.
+
+  Koi library nahi lagi. Sirf fetch hai, taake student parh sake.
+  Har function ke upar ek chhota comment hai.
+
+  Zaroori: yahan sirf publishable key aati hai. service_role key aur
+  AI keys kabhi browser mein nahi aati, woh server par rehti hain.
+*/
+
+/* ---------------- 1. Config aur mode ---------------- */
+
+// Config lao. config.js na ho to khali config samjho, demo chalega.
+function fdConfig() {
+  if (typeof FRONTDESK_CONFIG !== "undefined") return FRONTDESK_CONFIG;
+  return { supabaseUrl: "", supabaseAnonKey: "", workerUrl: "" };
+}
+
+// Live mode hai ya demo? Address aur key dono hon to live.
+function fdIsLiveMode() {
+  var config = fdConfig();
+  return Boolean(config.supabaseUrl && config.supabaseAnonKey);
+}
+
+/* ---------------- 2. Session (login ki maloomat) ---------------- */
+
+var FD_SESSION_KEY = "greetease-live-session";
+
+// Login ki maloomat browser mein save karo.
+function fdSaveSession(session) {
+  try {
+    if (session) localStorage.setItem(FD_SESSION_KEY, JSON.stringify(session));
+    else localStorage.removeItem(FD_SESSION_KEY);
+  } catch (error) {}
+}
+
+// Save ki hui login maloomat lao. Waqt khatam ho gaya ho to null do.
+function fdLoadSession() {
+  try {
+    var saved = localStorage.getItem(FD_SESSION_KEY);
+    if (!saved) return null;
+    var session = JSON.parse(saved);
+    // Token ki muddat khatam ho to login khatam samjho.
+    if (session.expiresAt && Date.now() > session.expiresAt) {
+      fdSaveSession(null);
+      return null;
+    }
+    return session;
+  } catch (error) {
+    return null;
+  }
+}
+
+/* ---------------- 3. Supabase se baat karne ka ek hi tareeqa ---------------- */
+
+/*
+  Har request yahin se jati hai.
+  - path: "/rest/v1/clients" jaisi jagah
+  - options: method, body waghera
+  Login ho to token saath jata hai, warna anon key jati hai.
+*/
+function fdRequest(path, options) {
+  var config = fdConfig();
+  var session = fdLoadSession();
+  options = options || {};
+
+  var headers = {
+    "apikey": config.supabaseAnonKey,
+    "Content-Type": "application/json"
+  };
+  if (session && session.accessToken) {
+    headers["Authorization"] = "Bearer " + session.accessToken;
+  }
+  // Publishable/anon key sirf apikey header mein jati hai.
+  // Authorization sirf login wale user ke token ke liye hai.
+  if (options.prefer) headers["Prefer"] = options.prefer;
+
+  return fetch(config.supabaseUrl + path, {
+    method: options.method || "GET",
+    headers: headers,
+    body: options.body ? JSON.stringify(options.body) : undefined
+  }).then(function (response) {
+    if (response.status === 204) return null;
+    return response.json().then(function (data) {
+      if (!response.ok) {
+        var message = (data && (data.message || data.error_description || data.error)) ||
+          "Supabase request fail ho gayi.";
+        throw new Error(message);
+      }
+      return data;
+    });
+  });
+}
+
+/* ---------------- 4. Login, logout, role ---------------- */
+
+/*
+  Email aur password se login karo.
+  Kaam ho jaye to session save hota hai aur role ke saath wapas milta hai:
+  { role: "admin" } ya { role: "client", clientId: "..." }
+  Demo mode mein ye function null deta hai, purana demo login chalega.
+*/
+function fdSignIn(email, password) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+
+  return fdRequest("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    body: { email: email, password: password }
+  }).then(function (data) {
+    var session = {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: Date.now() + (data.expires_in || 3600) * 1000,
+      userId: data.user.id,
+      email: data.user.email
+    };
+    fdSaveSession(session);
+    return fdMyRole().then(function (roleInfo) {
+      session.role = roleInfo.role;
+      session.clientId = roleInfo.clientId || null;
+      session.name = roleInfo.name || data.user.email;
+      fdSaveSession(session);
+      return session;
+    });
+  });
+}
+
+// Logout karo. Server ko bhi batao, phir apni maloomat saaf karo.
+function fdSignOut() {
+  if (!fdIsLiveMode()) {
+    fdSaveSession(null);
+    return Promise.resolve();
+  }
+  return fdRequest("/auth/v1/logout", { method: "POST" })
+    .catch(function () { /* server na bhi mane, local logout ho jayega */ })
+    .then(function () { fdSaveSession(null); });
+}
+
+// Abhi kaun login hai? Session wapas do, warna null.
+function fdCurrentSession() {
+  if (!fdIsLiveMode()) return null;
+  return fdLoadSession();
+}
+
+/*
+  Mera role kya hai: admin ya client?
+  Pehle "profiles" table dekho. Wahan na mile to clients table mein
+  dekho ke is login ka apna workspace konsa hai.
+*/
+function fdMyRole() {
+  var session = fdLoadSession();
+  if (!session) return Promise.resolve({ role: null });
+
+  return fdRequest("/rest/v1/profiles?id=eq." + session.userId + "&select=role,client_id,name")
+    .then(function (rows) {
+      if (rows && rows.length > 0) {
+        return {
+          role: rows[0].role,
+          clientId: rows[0].client_id,
+          name: rows[0].name
+        };
+      }
+      // Profile na ho to workspace se pehchano: ye client hai.
+      return fdRequest("/rest/v1/clients?owner_user_id=eq." + session.userId + "&select=id,name")
+        .then(function (clients) {
+          if (clients && clients.length > 0) {
+            return { role: "client", clientId: clients[0].id, name: clients[0].name };
+          }
+          return { role: null };
+        });
+    });
+}
+
+/* ---------------- 5. Data ki shakal app jaisi banao ---------------- */
+
+/*
+  Database ki row ko app wali shakal mein badlo,
+  taake purani screens bina tabdeeli ke chalti rahen.
+*/
+function fdMapClient(row, services, faqs, leads, appointments, conversations) {
+  return {
+    id: row.id,
+    name: row.name,
+    type: row.type,
+    city: row.city || "",
+    phone: row.phone || "",
+    email: row.email || "",
+    plan: row.plan || "Starter",
+    status: row.status || "Active",
+    color: row.color || "#0f766e",
+    timings: row.timings || "",
+    location: row.location || "",
+    paymentLink: row.payment_link || "",
+    chatsUsed: row.chats_used || 0,
+    services: (services || []).map(function (item) {
+      return { id: item.id, name: item.name, price: item.price || "", duration: item.duration || "" };
+    }),
+    faqs: (faqs || []).map(function (item) {
+      return { id: item.id, q: item.question, a: item.answer };
+    }),
+    leads: (leads || []).map(function (item) {
+      return {
+        id: item.id, name: item.name || "", phone: item.phone || "",
+        service: item.service || "", source: item.source || "Website Chat",
+        status: item.status || "New", date: fdShortDate(item.created_at)
+      };
+    }),
+    appointments: (appointments || []).map(function (item) {
+      return {
+        id: item.id, name: item.name || "", phone: item.phone || "",
+        service: item.service || "", date: item.date || "",
+        time: item.time || "", status: item.status || "Pending"
+      };
+    }),
+    conversations: (conversations || []).map(function (item) {
+      return {
+        customer: item.customer || "", message: item.message || "",
+        reply: item.reply || "", channel: item.channel || "Website",
+        date: fdShortDate(item.created_at)
+      };
+    }),
+    activity: ["Workspace loaded from the live database."],
+    notifications: []
+  };
+}
+
+// Lambi date ko chhoti si shakal do, jaise 2027-01-03.
+function fdShortDate(value) {
+  if (!value) return "";
+  return String(value).slice(0, 10);
+}
+
+/* ---------------- 6. Client ka data lena ---------------- */
+
+/*
+  Ek client ka poora workspace lao:
+  maloomat, services, faqs, leads, appointments, conversations.
+  Client login ho to database sirf usi ka data dega,
+  chahe yahan kisi aur ki ID likh di jaye.
+*/
+function fdLoadClientWorkspace(clientId) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  var filter = "client_id=eq." + encodeURIComponent(clientId);
+
+  return Promise.all([
+    fdRequest("/rest/v1/clients?id=eq." + encodeURIComponent(clientId) + "&select=*"),
+    fdRequest("/rest/v1/services?" + filter + "&select=*&order=id"),
+    fdRequest("/rest/v1/faqs?" + filter + "&select=*&order=id"),
+    fdRequest("/rest/v1/leads?" + filter + "&select=*&order=created_at.desc"),
+    fdRequest("/rest/v1/appointments?" + filter + "&select=*&order=date"),
+    fdRequest("/rest/v1/conversations?" + filter + "&select=*&order=created_at.desc&limit=50")
+  ]).then(function (parts) {
+    if (!parts[0] || parts[0].length === 0) return null;
+    return fdMapClient(parts[0][0], parts[1], parts[2], parts[3], parts[4], parts[5]);
+  });
+}
+
+/*
+  Admin ke liye saare clients ki list lao.
+  Client login se ye chalao ge to sirf apna workspace milega,
+  kyunke database rok dega. Yehi asal hifazat hai.
+*/
+function fdLoadAllClients() {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients?select=*&order=created_at.desc")
+    .then(function (rows) {
+      return Promise.all(rows.map(function (row) {
+        return fdLoadClientWorkspace(row.id);
+      }));
+    });
+}
+
+/*
+  Public chatbot ke liye business ki maloomat lao.
+  Login ke baghair sirf naam, timings, services aur faqs milte hain.
+  Leads aur appointments public ko kabhi nahi milte.
+*/
+function fdLoadPublicBusiness(clientId) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  var filter = "client_id=eq." + encodeURIComponent(clientId);
+
+  return Promise.all([
+    fdRequest("/rest/v1/clients?id=eq." + encodeURIComponent(clientId) +
+      "&select=id,name,type,city,phone,timings,location,status,color"),
+    fdRequest("/rest/v1/services?" + filter + "&select=name,price,duration&order=id"),
+    fdRequest("/rest/v1/faqs?" + filter + "&select=question,answer&order=id")
+  ]).then(function (parts) {
+    if (!parts[0] || parts[0].length === 0) return null;
+    return fdMapClient(parts[0][0], parts[1], parts[2], [], [], []);
+  });
+}
+
+/* ---------------- 7. Lead aur appointment save karna ---------------- */
+
+// Naya lead save karo. Chatbot aur booking form yahin se bhejte hain.
+function fdSaveLead(clientId, lead) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/leads", {
+    method: "POST",
+    prefer: "return=representation",
+    body: {
+      client_id: clientId,
+      name: lead.name || "",
+      phone: lead.phone || "",
+      service: lead.service || "",
+      source: lead.source || "Website Chat",
+      status: lead.status || "New"
+    }
+  });
+}
+
+// Nayi appointment save karo.
+function fdSaveAppointment(clientId, appointment) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/appointments", {
+    method: "POST",
+    prefer: "return=representation",
+    body: {
+      client_id: clientId,
+      name: appointment.name || "",
+      phone: appointment.phone || "",
+      service: appointment.service || "",
+      date: appointment.date || null,
+      time: appointment.time || "",
+      status: appointment.status || "Pending"
+    }
+  });
+}
+
+// Chat ki baat cheet save karo, taake client dashboard mein dikhe.
+function fdSaveConversation(clientId, conversation) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/conversations", {
+    method: "POST",
+    body: {
+      client_id: clientId,
+      customer: conversation.customer || "",
+      message: conversation.message || "",
+      reply: conversation.reply || "",
+      channel: conversation.channel || "Website"
+    }
+  });
+}
+
+/* ---------------- 8. Dashboard se tabdeeli karna ---------------- */
+
+// Lead ki halat badlo: New, Contacted, Booked, Done.
+function fdUpdateLeadStatus(leadId, status) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/leads?id=eq." + leadId, {
+    method: "PATCH",
+    body: { status: status }
+  });
+}
+
+// Appointment ki halat badlo: Pending, Confirmed, Cancelled.
+function fdUpdateAppointmentStatus(appointmentId, status) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/appointments?id=eq." + appointmentId, {
+    method: "PATCH",
+    body: { status: status }
+  });
+}
+
+// Client apni service add kare.
+function fdAddService(clientId, service) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/services", {
+    method: "POST",
+    prefer: "return=representation",
+    body: {
+      client_id: clientId,
+      name: service.name || "",
+      price: service.price || "",
+      duration: service.duration || ""
+    }
+  });
+}
+
+// Client apna sawal-jawab add kare.
+function fdAddFaq(clientId, faq) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/faqs", {
+    method: "POST",
+    prefer: "return=representation",
+    body: {
+      client_id: clientId,
+      question: faq.q || faq.question || "",
+      answer: faq.a || faq.answer || ""
+    }
+  });
+}
+
+// Client apni business maloomat theek kare.
+function fdUpdateClientSettings(clientId, settings) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients?id=eq." + encodeURIComponent(clientId), {
+    method: "PATCH",
+    body: {
+      name: settings.name,
+      phone: settings.phone,
+      timings: settings.timings,
+      location: settings.location,
+      payment_link: settings.paymentLink,
+      color: settings.color
+    }
+  });
+}
+
+
+/* ---------------- 9. Public list, naya client, delete ---------------- */
+
+// Public page ke liye saare Active businesses lao, login ke baghair.
+function fdLoadPublicBusinesses() {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients?status=eq.Active" +
+    "&select=id,name,type,city,phone,timings,location,status,color&order=created_at.desc")
+    .then(function (rows) {
+      return Promise.all(rows.map(function (row) {
+        return fdLoadPublicBusiness(row.id);
+      }));
+    }).then(function (list) {
+      return list.filter(function (item) { return item; });
+    });
+}
+
+// Admin naya client workspace database mein banaye, template samait.
+function fdCreateClient(client) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients", {
+    method: "POST",
+    prefer: "return=representation",
+    body: {
+      id: client.id, name: client.name, type: client.type,
+      city: client.city || "", phone: client.phone || "",
+      email: client.email || "", plan: client.plan || "Starter",
+      status: client.status || "Active", color: client.color || "#0f766e",
+      timings: client.timings || "", location: client.location || "",
+      payment_link: client.paymentLink || ""
+    }
+  }).then(function () {
+    var services = (client.services || []).map(function (item) {
+      return { client_id: client.id, name: item.name, price: item.price, duration: item.duration };
+    });
+    var faqs = (client.faqs || []).map(function (item) {
+      return { client_id: client.id, question: item.q, answer: item.a };
+    });
+    var jobs = [];
+    if (services.length) jobs.push(fdRequest("/rest/v1/services", { method: "POST", body: services }));
+    if (faqs.length) jobs.push(fdRequest("/rest/v1/faqs", { method: "POST", body: faqs }));
+    return Promise.all(jobs);
+  }).then(function () { return fdLoadClientWorkspace(client.id); });
+}
+
+// Client ko Active ya Paused karo.
+function fdUpdateClientStatus(clientId, status) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients?id=eq." + encodeURIComponent(clientId), {
+    method: "PATCH", body: { status: status }
+  });
+}
+
+// Client workspace delete karo. Services/leads waghera cascade se jayenge.
+function fdDeleteClient(clientId) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/clients?id=eq." + encodeURIComponent(clientId), { method: "DELETE" });
+}
+
+// Ek service delete karo.
+function fdDeleteService(serviceId) {
+  if (!fdIsLiveMode() || !serviceId) return Promise.resolve(null);
+  return fdRequest("/rest/v1/services?id=eq." + serviceId, { method: "DELETE" });
+}
+
+// Ek FAQ delete karo.
+function fdDeleteFaq(faqId) {
+  if (!fdIsLiveMode() || !faqId) return Promise.resolve(null);
+  return fdRequest("/rest/v1/faqs?id=eq." + faqId, { method: "DELETE" });
+}
+
+// Token ki muddat khatam ho jaye to refresh token se naya token lao.
+function fdRefreshSession() {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(FD_SESSION_KEY) || "null"); } catch (error) {}
+  if (!saved || !saved.refreshToken) return Promise.resolve(null);
+  if (saved.expiresAt && Date.now() < saved.expiresAt) return Promise.resolve(saved);
+  return fdRequest("/auth/v1/token?grant_type=refresh_token", {
+    method: "POST", body: { refresh_token: saved.refreshToken }
+  }).then(function (data) {
+    saved.accessToken = data.access_token;
+    saved.refreshToken = data.refresh_token || saved.refreshToken;
+    saved.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+    fdSaveSession(saved);
+    return saved;
+  }).catch(function () { fdSaveSession(null); return null; });
+}
+
+/*
+  Istemal ki misal (app.js mein jodne ke liye):
+
+  if (fdIsLiveMode()) {
+    fdSignIn(email, password).then(function (session) {
+      if (session.role === "admin") { ... admin dashboard ... }
+      else { fdLoadClientWorkspace(session.clientId).then(...) }
+    }).catch(function (error) { showToast(error.message); });
+  } else {
+    tryLogin(email, password); // purana demo login
+  }
+*/
+
+</script>
   <script>
 /*
   Greetease — demo data
@@ -1045,8 +1607,8 @@ async function askWithFallback(providers, question, businessInfo, language) {
   3. Customer Chatbot -> client ki services aur FAQs se jawab deta hai,
                          appointment book karta hai aur lead save karta hai.
 
-  Data abhi browser mein save hota hai (localStorage), is liye kharcha zero hai.
-  Live version mein yehi data Supabase database mein jayega.
+  Config mein Supabase ho to asal login aur asal database chalta hai.
+  Config khali ho to purana demo browser mein chalta hai.
 
   Code parhne ka asaan tareeqa:
   - Pehle data.js dekho, wahan saara demo data hai.
@@ -1055,15 +1617,53 @@ async function askWithFallback(providers, question, businessInfo, language) {
 */
 
 var STORAGE_KEY = "frontdesk-ai-v1";
-var state = loadState();
 var chatMessages = [];   // messages of the current chat test
 var bookingDraft = null; // step-by-step booking inside the chat
-var session = loadSession(); // who is logged in: admin or one client
+var liveLoading = false; // asal data database se aa raha hai ya nahi
+var state = loadState();
+var session = liveMode() ? null : loadSession(); // live mein session Supabase se aata hai
+
+// Asal database wala mode hai ya demo? Config bhara ho to live.
+function liveMode() {
+  return typeof fdIsLiveMode === "function" && fdIsLiveMode();
+}
+
+// Ye client sirf demo sample hai ya asal database wala?
+function isDemoClient(client) {
+  return !liveMode() || Boolean(client && client.isDemo);
+}
+
+// Database wali tabdeeli bhejo; ghalti ho to saaf bata do.
+function syncLive(promise, failMessage) {
+  if (!liveMode() || !promise) return;
+  promise.catch(function (error) {
+    showToast(failMessage || "Could not save to the database. Please try again.");
+    if (typeof console !== "undefined") console.warn(error);
+  });
+}
 
 /* ---------------- 1. Save and load data ---------------- */
 
 // Browser se purana demo data lao, warna naya demo data use karo.
 function loadState() {
+  if (liveMode()) {
+    // Live mode: clients database se aayenge, purana demo data nahi chalega.
+    // Sirf design aur audit leads browser se yaad rakho.
+    var shell = JSON.parse(JSON.stringify(DEMO_DATA));
+    shell.clients = [];
+    shell.audits = [];
+    try {
+      var prefs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (prefs) {
+        if (prefs.theme) shell.theme = prefs.theme;
+        shell.themeChosen = Boolean(prefs.themeChosen);
+        if (prefs.chatLanguage) shell.chatLanguage = prefs.chatLanguage;
+        if (prefs.ai) shell.ai = prefs.ai;
+        if (Array.isArray(prefs.audits)) shell.audits = prefs.audits;
+      }
+    } catch (error) {}
+    return shell;
+  }
   try {
     var saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -1093,6 +1693,14 @@ function loadState() {
 // Har tabdeeli ke baad data browser mein save kar do.
 function saveState() {
   try {
+    if (liveMode()) {
+      // Asal client data browser mein save nahi karte, woh database mein hai.
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        theme: state.theme, themeChosen: state.themeChosen,
+        chatLanguage: state.chatLanguage, ai: state.ai, audits: state.audits
+      }));
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (error) {
     // Storage is optional in the demo.
@@ -1139,6 +1747,112 @@ function tryLogin(email, password) {
   return true;
 }
 
+/*
+  Asal login: Supabase Auth se email/password check hota hai,
+  phir profiles table batati hai ke banda admin hai ya client.
+*/
+function liveLogin(email, password) {
+  liveLoading = true; render();
+  return fdSignIn(String(email || "").trim(), password).then(function (liveSession) {
+    if (!liveSession || !liveSession.role) {
+      return fdSignOut().then(function () {
+        throw new Error("This account is not linked to a Greetease workspace yet. Please contact us.");
+      });
+    }
+    session = {
+      role: liveSession.role,
+      name: liveSession.name || liveSession.email,
+      email: liveSession.email,
+      clientId: liveSession.clientId || null
+    };
+    return loadLiveData().then(function () {
+      state.view = session.role === "admin" ? "admin" : "client";
+      showToast("Welcome, " + session.name + ".");
+    });
+  }).catch(function (error) {
+    session = null;
+    var message = String(error && error.message || "");
+    showToast(message.includes("Invalid login")
+      ? "Incorrect email or password."
+      : (message || "Login failed. Please try again."));
+  }).then(function () {
+    liveLoading = false;
+    saveState(); render();
+  });
+}
+
+/*
+  Login ke hisaab se asal data lao:
+  admin ko saare clients, client ko sirf apna workspace,
+  bina login ke public businesses (chatbot ke liye).
+*/
+function loadLiveData() {
+  if (!liveMode()) return Promise.resolve();
+  liveLoading = true;
+
+  var job;
+  if (session && session.role === "admin") {
+    job = fdLoadAllClients();
+  } else if (session && session.role === "client" && session.clientId) {
+    job = fdLoadClientWorkspace(session.clientId).then(function (client) {
+      return client ? [client] : [];
+    });
+  } else {
+    job = fdLoadPublicBusinesses();
+  }
+
+  return job.then(function (clients) {
+    clients = (clients || []).filter(function (client) { return client; });
+    if (!session && clients.length === 0) {
+      // Database mein abhi koi business nahi: demo sample dikhao
+      // taake public page aur chatbot test chalta rahe.
+      clients = JSON.parse(JSON.stringify(DEMO_DATA.clients));
+      clients.forEach(function (client) { client.isDemo = true; });
+    }
+    state.clients = clients;
+    if (session && session.role === "client") {
+      state.selectedClientId = session.clientId;
+    } else if (!getClient(state.selectedClientId) && clients.length) {
+      state.selectedClientId = clients[0].id;
+    }
+  }).catch(function (error) {
+    if (typeof console !== "undefined") console.warn(error);
+    if (!session && state.clients.length === 0) {
+      state.clients = JSON.parse(JSON.stringify(DEMO_DATA.clients));
+      state.clients.forEach(function (client) { client.isDemo = true; });
+      state.selectedClientId = state.clients[0].id;
+    } else if (session) {
+      showToast("Could not load your data. Please refresh and try again.");
+    }
+  }).then(function () { liveLoading = false; });
+}
+
+/*
+  Page khulte hi: purana login hai to use taza karo,
+  phir role ke hisaab se data lao.
+*/
+function initLive() {
+  if (!liveMode()) return;
+  liveLoading = true;
+  fdRefreshSession().then(function (liveSession) {
+    if (liveSession && liveSession.role) {
+      session = {
+        role: liveSession.role,
+        name: liveSession.name || liveSession.email,
+        email: liveSession.email,
+        clientId: liveSession.clientId || null
+      };
+    }
+    return loadLiveData();
+  }).then(function () {
+    liveLoading = false;
+    if (session && (state.view === "admin" || state.view === "client")) {
+      state.view = session.role === "admin" ? "admin" : "client";
+    }
+    render();
+  });
+}
+
 // Client ki activity list mein naya waqia likho.
 function logActivity(client, text) {
   if (!client.activity) client.activity = [];
@@ -1168,7 +1882,8 @@ function escapeHtml(text) {
 
 // ID se ek client dhoondo.
 function getClient(id) {
-  return state.clients.find(function (client) { return client.id === id; }) || state.clients[0];
+  return state.clients.find(function (client) { return client.id === id; }) ||
+    state.clients[0] || null;
 }
 
 // Is waqt khula hua client do; client login ho to sirf usi ka.
@@ -1227,17 +1942,22 @@ function render() {
   var app = document.getElementById("app");
   var html = renderTopBar();
 
-  if (session && session.role === "client" && !selectedClient()) {
+  if (!liveLoading && session && session.role === "client" && !selectedClient()) {
     session = null; saveSession(); state.view = "client";
   }
-  if ((state.view === "admin" || state.view === "client") && !session) html += renderLogin();
+  if (liveLoading && ["admin", "client", "chat"].includes(state.view) && !selectedClient()) {
+    html += renderLoadingPage();
+  }
+  else if ((state.view === "admin" || state.view === "client") && !session) html += renderLogin();
   else if (state.view === "admin" && session.role !== "admin") html += renderNoAccess();
   else if (state.view === "admin") html += renderAdmin();
-  else if (state.view === "client") html += renderClientDashboard();
+  else if (state.view === "client" && selectedClient()) html += renderClientDashboard();
+  else if (state.view === "client") html += renderLogin();
   else if (state.view === "article") html += renderArticle();
   else if (state.view === "privacy" || state.view === "terms") html += renderLegalPage(state.view);
   else if (state.view === "guide") html += renderCodeGuide();
-  else if (state.view === "chat") html += renderChat();
+  else if (state.view === "chat" && selectedClient()) html += renderChat();
+  else if (state.view === "chat") html += renderLoadingPage();
   else if (state.view === "about") html += renderAboutPage();
   else if (state.view === "faqs") html += renderFaqPage();
   else if (state.view === "demo") html += renderDemoPage();
@@ -1256,6 +1976,14 @@ function render() {
 function themeOption(value, label) {
   var selected = (state.theme || "glass") === value ? " selected" : "";
   return '<option value="' + value + '"' + selected + ">" + label + "</option>";
+}
+
+// Data database se aa raha ho to ye saada page dikhao.
+function renderLoadingPage() {
+  return '<main class="page"><section class="card" style="max-width:520px;margin:36px auto">' +
+    "<h3>Loading…</h3>" +
+    '<p class="muted">Please wait while we load the latest information.</p>' +
+    "</section></main>";
 }
 
 /*
@@ -1281,7 +2009,7 @@ function renderFooter() {
         '<nav class="footer-col" aria-label="Product">' +
           "<h4>Product</h4>" +
           '<button data-action="go" data-view="public">Live demo</button>' +
-          '<button data-action="open-chat" data-id="' + selectedClient().id + '">Test chatbot</button>' +
+          '<button data-action="go" data-view="chat">Test chatbot</button>' +
           '<button data-action="go" data-view="admin">Client login</button>' +
         "</nav>" +
 
@@ -1385,7 +2113,9 @@ function renderPublicPage() {
           "<h1>Your front desk, answering customers 24/7.</h1>" +
           "<p>Greetease replies on your website and WhatsApp, shares prices, books appointments and saves every lead — even when your team is busy or closed.</p>" +
           '<div class="hero-actions">' +
-            '<button class="btn light" data-action="open-chat" data-id="' + selectedClient().id + '">See a live demo</button>' +
+            (selectedClient()
+              ? '<button class="btn light" data-action="open-chat" data-id="' + selectedClient().id + '">See a live demo</button>'
+              : '<button class="btn light" data-action="go" data-view="demo">See a live demo</button>') +
             '<button class="btn" style="background:transparent;border-color:#7d968a;color:#f3efe4" data-action="go" data-view="admin">Client Login</button>' +
           "</div>" +
           '<div class="hero-note">Set up for you. No technical work for your team.</div>' +
@@ -1532,7 +2262,7 @@ function renderArticle() {
       "<p>That is exactly what Greetease does. The chatbot answers from your own services, prices and FAQs, saves the appointment and sends every lead to your dashboard. Your team only has to confirm.</p>" +
       "<p>Start small: first the website chatbot, then WhatsApp booking, then reminders. Costs stay low and the results are easy to see.</p>" +
       '<div class="row-actions" style="margin-top:22px">' +
-        '<button class="btn" data-action="open-chat" data-id="' + selectedClient().id + '">See the live demo</button>' +
+        '<button class="btn" data-action="go" data-view="chat">See the live demo</button>' +
         '<button class="btn ghost" data-action="go" data-view="public">Back to demo page</button>' +
       "</div>" +
     "</article></main>"
@@ -1605,7 +2335,7 @@ function writeRoute() {
   } else {
     hash = "#" + state.view;
   }
-  if (state.view === "chat") hash += "/" + selectedClient().id;
+  if (state.view === "chat" && selectedClient()) hash += "/" + selectedClient().id;
   if (window.location.hash !== hash) {
     history.replaceState(null, "", hash);
   }
@@ -1751,7 +2481,7 @@ function renderAdmin() {
     '<main class="page">' +
       '<div class="page-head"><div><h1>Admin Dashboard</h1>' +
       "<p>Our control room — all clients, their leads and appointments in one place.</p></div>" +
-      '<button class="btn ghost" data-action="reset-demo">Reset demo data</button></div>' +
+      (liveMode() ? "" : '<button class="btn ghost" data-action="reset-demo">Reset demo data</button>') + "</div>" +
 
       '<section class="grid grid-4">' +
         statCard("Total Clients", state.clients.length, activeClients + " active") +
@@ -2113,7 +2843,8 @@ function googleCalendarLink(client, item) {
 
 // Client ki website ke liye ek line wala code banao.
 function embedCode(client) {
-  return '<script src="https://your-domain.com/widget.js" data-client="' + client.id + '"><\/script>';
+  var id = client ? client.id : "your-business";
+  return '<script src="https://your-domain.com/widget.js" data-client="' + id + '"><\/script>';
 }
 
 // WhatsApp chat kholne ka link banao, paigham samait.
@@ -2294,6 +3025,11 @@ function botReply(client, question) {
 
 // Naya lead client ke dashboard mein save karo.
 function saveLead(client, name, phone, service, source) {
+  if (!isDemoClient(client)) {
+    syncLive(fdSaveLead(client.id, {
+      name: name, phone: phone, service: service, source: source, status: "New"
+    }), "Your enquiry could not be saved. Please call the business.");
+  }
   client.leads.unshift({
     name: name, phone: phone || "Not shared", service: service,
     source: source, status: "New", date: "Today"
@@ -2324,6 +3060,10 @@ function bindEvents() {
     showToast("Thank you! Your audit request has been received; we will be in touch soon.");
   });
   bindForm("loginForm", function (form) {
+    if (liveMode()) {
+      liveLogin(form.get("email"), form.get("password"));
+      return;
+    }
     if (tryLogin(form.get("email"), form.get("password"))) {
       state.view = session.role === "admin" ? "admin" : "client";
       showToast("Welcome, " + session.name + ".");
@@ -2397,12 +3137,16 @@ function handleAction(action, data) {
     saveSession();
     state.view = "public";
     showToast("You have been logged out.");
+    if (liveMode()) {
+      // Asal logout: server ko batao, phir public data lao.
+      fdSignOut().then(loadLiveData).then(render);
+    }
   }
-  if (action === "demo-admin") {
+  if (action === "demo-admin" && !liveMode()) {
     tryLogin("admin@greetease.com", "admin123");
     state.view = "admin";
   }
-  if (action === "demo-client") {
+  if (action === "demo-client" && !liveMode()) {
     var firstClient = state.clients[0];
     tryLogin(firstClient.email, "client123");
     state.view = "client";
@@ -2423,39 +3167,58 @@ function handleAction(action, data) {
   if (action === "toggle-client") {
     var client = getClient(data.id);
     client.status = client.status === "Active" ? "Paused" : "Active";
+    if (!isDemoClient(client)) syncLive(fdUpdateClientStatus(client.id, client.status));
     showToast(client.name + " is now " + client.status + ".");
   }
   if (action === "delete-client") {
-    if (state.clients.length === 1) {
+    if (!liveMode() && state.clients.length === 1) {
       showToast("The last client cannot be deleted.");
       return;
     }
+    var removed = getClient(data.id);
     state.clients = state.clients.filter(function (client) { return client.id !== data.id; });
-    state.selectedClientId = state.clients[0].id;
+    state.selectedClientId = state.clients.length ? state.clients[0].id : "";
+    if (removed && !isDemoClient(removed)) syncLive(fdDeleteClient(removed.id));
     showToast("Client deleted.");
   }
   if (action === "delete-service") {
-    selectedClient().services.splice(Number(data.index), 1);
+    var goneService = selectedClient().services.splice(Number(data.index), 1)[0];
+    if (!isDemoClient(selectedClient()) && goneService) {
+      syncLive(fdDeleteService(goneService.id));
+    }
     showToast("Service deleted.");
   }
   if (action === "delete-faq") {
-    selectedClient().faqs.splice(Number(data.index), 1);
+    var goneFaq = selectedClient().faqs.splice(Number(data.index), 1)[0];
+    if (!isDemoClient(selectedClient()) && goneFaq) {
+      syncLive(fdDeleteFaq(goneFaq.id));
+    }
     showToast("FAQ deleted.");
   }
   if (action === "lead-status") {
     var lead = selectedClient().leads[Number(data.index)];
     var order = ["New", "Contacted", "Booked", "Done"];
     lead.status = order[(order.indexOf(lead.status) + 1) % order.length];
+    if (!isDemoClient(selectedClient()) && lead.id) {
+      syncLive(fdUpdateLeadStatus(lead.id, lead.status));
+    }
     logActivity(selectedClient(), "Lead status: " + lead.name + " -> " + lead.status);
   }
   if (action === "cancel-appointment") {
     var cancelled = selectedClient().appointments[Number(data.index)];
     cancelled.status = "Cancelled";
+    if (!isDemoClient(selectedClient()) && cancelled.id) {
+      syncLive(fdUpdateAppointmentStatus(cancelled.id, "Cancelled"));
+    }
     logActivity(selectedClient(), "Appointment cancel: " + cancelled.name);
     showToast("Appointment cancelled.");
   }
   if (action === "confirm-appointment") {
-    selectedClient().appointments[Number(data.index)].status = "Confirmed";
+    var confirmed = selectedClient().appointments[Number(data.index)];
+    confirmed.status = "Confirmed";
+    if (!isDemoClient(selectedClient()) && confirmed.id) {
+      syncLive(fdUpdateAppointmentStatus(confirmed.id, "Confirmed"));
+    }
     showToast("Appointment confirmed.");
   }
   if (action === "copy-setup-email" && state.lastSetup) {
@@ -2468,7 +3231,10 @@ function handleAction(action, data) {
     copyText(window.location.href.split("#")[0] + "#book/" + selectedClient().id, "Booking link copied.");
   }
   if (action === "copy-link") copyChatbotLink();
-  if (action === "reset-demo") { resetDemo(); return; }
+  if (action === "reset-demo") {
+    if (liveMode()) { showToast("Demo reset is off in live mode."); return; }
+    resetDemo(); return;
+  }
   if (action === "language") {
     state.chatLanguage = data.lang;
     chatMessages = [];
@@ -2517,6 +3283,15 @@ function autoSetupClient(form) {
   });
   client.status = "Active";
   logActivity(client, "Payment received; workspace created automatically");
+  if (liveMode()) {
+    syncLive(fdCreateClient(client).then(function (saved) {
+      if (saved) {
+        var index = state.clients.findIndex(function (item) { return item.id === saved.id; });
+        if (index >= 0) state.clients[index] = saved;
+        render();
+      }
+    }), "Workspace could not be created in the database.");
+  }
   state.clients.unshift(client);
   state.selectedClientId = client.id;
 
@@ -2573,6 +3348,15 @@ function addClient(form) {
   state.clients.unshift(client);
   state.selectedClientId = client.id;
   state.view = "client";
+  if (liveMode()) {
+    syncLive(fdCreateClient(client).then(function (saved) {
+      if (saved) {
+        var index = state.clients.findIndex(function (item) { return item.id === saved.id; });
+        if (index >= 0) state.clients[index] = saved;
+        render();
+      }
+    }), "Workspace could not be created in the database.");
+  }
   saveState();
   render();
   showToast("Workspace created for " + client.name + ".");
@@ -2580,18 +3364,30 @@ function addClient(form) {
 
 // Client ki nayi service add karo.
 function addService(form) {
-  selectedClient().services.push({
+  var service = {
     name: form.get("name"),
     price: form.get("price"),
     duration: form.get("duration") || "60 min"
-  });
+  };
+  selectedClient().services.push(service);
+  if (!isDemoClient(selectedClient())) {
+    syncLive(fdAddService(selectedClient().id, service).then(function (rows) {
+      if (rows && rows[0]) service.id = rows[0].id;
+    }));
+  }
   saveState(); render();
   showToast("Service added.");
 }
 
 // Client ka naya sawal-jawab add karo.
 function addFaq(form) {
-  selectedClient().faqs.push({ q: form.get("q"), a: form.get("a") });
+  var faq = { q: form.get("q"), a: form.get("a") };
+  selectedClient().faqs.push(faq);
+  if (!isDemoClient(selectedClient())) {
+    syncLive(fdAddFaq(selectedClient().id, faq).then(function (rows) {
+      if (rows && rows[0]) faq.id = rows[0].id;
+    }));
+  }
   saveState(); render();
   showToast("FAQ added. The chatbot can now use this answer.");
 }
@@ -2608,6 +3404,12 @@ function saveSettings(form) {
   if (paymentLink && !client.paymentLink) showToast("Only https:// payment links are accepted.");
   var color = String(form.get("color") || "");
   if (/^#[0-9a-fA-F]{6}$/.test(color)) client.color = color;
+  if (!isDemoClient(client)) {
+    syncLive(fdUpdateClientSettings(client.id, {
+      name: client.name, phone: client.phone, timings: client.timings,
+      location: client.location, paymentLink: client.paymentLink, color: client.color
+    }));
+  }
   saveState(); render();
   showToast("Settings saved.");
 }
@@ -2691,10 +3493,16 @@ function continueBooking(client, answer) {
                   : "That time is already booked. Please choose another time.";
     }
     draft.time = answer.trim();
-    client.appointments.unshift({
+    var chatAppointment = {
       name: draft.name, phone: draft.phone, service: draft.service,
       date: draft.date, time: draft.time, status: "Pending"
-    });
+    };
+    client.appointments.unshift(chatAppointment);
+    if (!isDemoClient(client)) {
+      syncLive(fdSaveAppointment(client.id, chatAppointment).then(function (rows) {
+        if (rows && rows[0]) chatAppointment.id = rows[0].id;
+      }), "Your booking could not be saved. Please call the business.");
+    }
     saveLead(client, draft.name, draft.phone, draft.service, "Chat Booking");
     logActivity(client, "Appointment from chat: " + draft.name + " — " + draft.service);
     var done = urdu
@@ -2777,6 +3585,11 @@ function finishBotReply(client, question, reply) {
     channel: "Website",
     time: "Just now"
   });
+  if (!isDemoClient(client)) {
+    syncLive(fdSaveConversation(client.id, {
+      customer: "Website visitor", message: question, reply: reply, channel: "Website"
+    }));
+  }
 
   // Jawab na mile to lead save karo, taake team baad mein jawab de sake.
   var unknown = reply.includes("team ko bhej") ||
@@ -2803,6 +3616,11 @@ function bookAppointment(form) {
   };
 
   client.appointments.unshift(appointment);
+  if (!isDemoClient(client)) {
+    syncLive(fdSaveAppointment(client.id, appointment).then(function (rows) {
+      if (rows && rows[0]) appointment.id = rows[0].id;
+    }), "Your booking could not be saved. Please call the business.");
+  }
   saveLead(client, appointment.name, appointment.phone, appointment.service, "Chatbot Booking");
   logActivity(client, "Appointment from form: " + appointment.name + " — " + appointment.service);
   client.notifications.unshift(
@@ -2852,7 +3670,13 @@ function importFaqs(form) {
   var lines = String(form.get("lines")).split("\n").filter(function (line) { return line.includes("|"); });
   lines.forEach(function (line) {
     var parts = line.split("|");
-    client.faqs.push({ q: parts[0].trim(), a: parts.slice(1).join("|").trim() });
+    var faq = { q: parts[0].trim(), a: parts.slice(1).join("|").trim() };
+    client.faqs.push(faq);
+    if (!isDemoClient(client)) {
+      syncLive(fdAddFaq(client.id, faq).then(function (rows) {
+        if (rows && rows[0]) faq.id = rows[0].id;
+      }));
+    }
   });
   logActivity(client, lines.length + " FAQs imported");
   saveState(); render();
@@ -2872,6 +3696,10 @@ function exportBackup() {
 
 // Purana backup wapas lao.
 function importBackup(form) {
+  if (liveMode()) {
+    showToast("Backup restore is off in live mode. Your data is in the database.");
+    return;
+  }
   try {
     var client = JSON.parse(String(form.get("json")));
     var lists = ["services", "faqs", "leads", "appointments", "conversations"];
@@ -2907,6 +3735,7 @@ function copyChatbotLink() {
 
 if (typeof window !== "undefined" && window.addEventListener) {
   readRoute();
+  initLive();
   window.addEventListener("hashchange", function () {
     readRoute();
     render();
