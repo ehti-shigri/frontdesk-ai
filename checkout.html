@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Start Greetease — Choose Your Plan</title>
+<meta name="description" content="Choose a Greetease plan, tell us about your business, and pay securely by card. One monthly fee covers the chatbot, booking, dashboard and AI usage.">
+<style>
+  /* Midnight theme: demo wale design se milta julta */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #e8eef4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(720px 520px at 10% -5%, rgba(45,212,191,.20), transparent 62%),
+      radial-gradient(680px 520px at 96% 6%, rgba(96,165,250,.18), transparent 62%),
+      linear-gradient(165deg, #0a1118 0%, #0d1620 55%, #0a1410 100%);
+    background-attachment: fixed; line-height: 1.6;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 30px; }
+  .logo { font-weight: 800; font-size: 20px; color: #e8eef4; text-decoration: none; }
+  .logo small { display: block; font-weight: 500; font-size: 12px; color: #93a5b5; }
+  .nav a { color: #b8c6d4; text-decoration: none; margin-left: 18px; font-size: 15px; }
+  .nav a:hover { color: #fff; }
+  h1 { font-size: 32px; line-height: 1.2; margin: 0 0 10px; }
+  h2 { font-size: 21px; margin: 0 0 14px; }
+  .muted { color: #93a5b5; }
+  .card {
+    background: rgba(19,29,40,.82); border: 1px solid rgba(255,255,255,.10);
+    border-radius: 18px; padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,.34);
+    margin-bottom: 20px;
+  }
+
+  /* Teen plan wale dabbe */
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .plan {
+    border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 20px;
+    cursor: pointer; background: rgba(255,255,255,.04);
+    transition: border-color .18s ease, transform .18s ease;
+  }
+  .plan:hover { transform: translateY(-2px); }
+  .plan.selected { border-color: #2dd4bf; background: rgba(45,212,191,.08); }
+  .plan h3 { margin: 0 0 4px; font-size: 18px; }
+  .plan .price { font-size: 30px; font-weight: 800; margin: 8px 0; }
+  .plan .price small { font-size: 14px; font-weight: 500; color: #93a5b5; }
+  .plan ul { margin: 10px 0 0; padding-left: 18px; color: #dbe7f1; font-size: 15px; }
+  .tag {
+    display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px;
+    border-radius: 999px; background: rgba(45,212,191,.14);
+    border: 1px solid rgba(45,212,191,.28); color: #5eead4;
+  }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid .full { grid-column: 1 / -1; }
+  label { display: block; font-size: 14px; color: #c3d0dc; margin-bottom: 6px; }
+  input, select {
+    width: 100%; padding: 12px 14px; border-radius: 12px; font-size: 16px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #e8eef4;
+  }
+  input:focus, select:focus { outline: 2px solid #2dd4bf; outline-offset: 1px; }
+  select option { color: #111; }
+
+  .btn {
+    display: inline-block; width: 100%; background: #0f766e; color: #fff; border: 0;
+    cursor: pointer; padding: 15px 22px; border-radius: 12px;
+    font-size: 17px; font-weight: 700; text-decoration: none; text-align: center;
+  }
+  .btn:hover { background: #115e59; }
+  .notice {
+    border: 1px solid rgba(251,191,36,.4); background: rgba(251,191,36,.08);
+    border-radius: 14px; padding: 16px; margin-top: 16px; display: none;
+  }
+  .notice.show { display: block; }
+  .notice pre {
+    white-space: pre-wrap; word-break: break-word; font-size: 13px;
+    background: rgba(0,0,0,.35); padding: 12px; border-radius: 10px; color: #dbe7f1;
+  }
+  footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.10); color: #93a5b5; font-size: 14px; }
+  footer a { color: #b8c6d4; margin-right: 16px; }
+
+  @media (max-width: 760px) {
+    .plans, .form-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <a class="logo" href="https://ehti-shigri.github.io/frontdesk-ai/">Greetease<small>Greet every customer, with ease</small></a>
+    <nav class="nav">
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/">Home</a>
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">Demo Page</a>
+      <a href="blog/index.html">Blog</a>
+      <a href="checkout.html">Pricing &amp; start</a>
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/#login">Login / Sign Up</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Choose your plan, tell us about your business</h1>
+    <p class="muted">One simple monthly fee covers the chatbot, booking, dashboard
+    and AI usage. No separate bills. Card payment happens on our secure
+    payment provider's page (Paddle); card details never reach us.</p>
+
+    <!-- Step 1: plan chuno -->
+    <section class="card">
+      <h2>1. Choose a plan</h2>
+      <div class="plans" id="plans"></div>
+      <p class="muted" style="margin-top:14px">Prices shown are for US clients.
+      UK, UAE and Pakistan pricing is available after your demo.
+      The setup fee is usually equal to one month's fee, and may be reduced
+      or waived for our first clients.</p>
+    </section>
+
+    <!-- Step 2: business ki maloomat, payment se pehle -->
+    <section class="card">
+      <h2>2. Tell us about your business</h2>
+      <p class="muted">These details travel with your payment, so your workspace
+      is created automatically and your welcome email arrives right away.
+      You will not need to fill another form.</p>
+      <form id="checkoutForm" class="form-grid">
+        <div>
+          <label for="business">Business name</label>
+          <input id="business" name="business" required placeholder="BrightSmile Dental">
+        </div>
+        <div>
+          <label for="type">Business type</label>
+          <select id="type" name="type" required>
+            <option>Dental Clinic</option>
+            <option>Aesthetic Clinic</option>
+            <option>Salon</option>
+            <option>Restaurant</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="city">City</label>
+          <input id="city" name="city" required placeholder="London">
+        </div>
+        <div>
+          <label for="phone">WhatsApp / phone number</label>
+          <input id="phone" name="phone" required placeholder="+44 20 7946 0958">
+        </div>
+        <div class="full">
+          <label for="email">Email (your welcome email and login go here)</label>
+          <input id="email" name="email" type="email" required placeholder="owner@business.com">
+        </div>
+        <div class="full">
+          <button class="btn" type="submit" id="payButton">Continue to payment</button>
+          <p class="muted" style="text-align:center;margin:10px 0 0">
+            Credit and debit cards are both accepted. If a monthly payment fails,
+            we send reminders first; the chatbot pauses after 7 days and your
+            data is never deleted.</p>
+        </div>
+      </form>
+
+      <!-- Namuna link ho to ye paigham dikhega, jhooti payment nahi hogi -->
+      <div class="notice" id="notice">
+        <strong>Online payment is not switched on yet.</strong>
+        <p>No payment will be taken on this page yet. Please request a free audit
+        or demo first and we will confirm your plan before any payment.
+        The details below are what will be sent with your payment so your
+        workspace can be created automatically:</p>
+        <pre id="customDataPreview"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://ehti-shigri.github.io/frontdesk-ai/">Home</a><a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">Demo Page</a>
+    <a href="blog/index.html">Blog</a>
+    <a href="https://ehti-shigri.github.io/frontdesk-ai/#home">Free chatbot audit</a>
+    <p>Greetease — greet every customer, with ease.</p>
+  </footer>
+</div>
+
+<script>
+/*
+  ============================================================
+  CONFIG — asal payment link yahan lagega (Sprint 2)
+  ============================================================
+  Paddle account banne ke baad har plan ka asal payment link
+  yahan dalna hai. Jab tak link khali hai, page payment
+  nahi karega, sirf paigham dikhayega.
+  Ye jaan boojh kar hai, taake koi jhooti payment na ho.
+*/
+var PADDLE_LINKS = {
+  Starter: "",
+  Growth:  "",
+  Premium: ""
+};
+
+/* Teen plans, launch/PRICING.md wali qeematein (US) */
+var PLANS = [
+  {
+    name: "Starter", price: 49, tag: "For small businesses",
+    points: ["Website chatbot, one location", "1,000 chats per month included",
+             "Appointment booking aur lead capture", "Client dashboard"]
+  },
+  {
+    name: "Growth", price: 99, tag: "Recommended",
+    points: ["Everything in Starter", "5,000 chats per month included",
+             "English and Roman Urdu chat", "WhatsApp reminder links",
+             "Leads CSV export and reports"]
+  },
+  {
+    name: "Premium", price: 149, tag: "For busy businesses",
+    points: ["Everything in Growth", "15,000 chats per month included",
+             "Room for more locations", "Priority support"]
+  }
+];
+
+var selectedPlan = "Growth"; /* pehle se chuna hua plan */
+
+/* Plan wale dabbe page par banao */
+function renderPlans() {
+  var box = document.getElementById("plans");
+  box.innerHTML = PLANS.map(function (plan) {
+    var chosen = plan.name === selectedPlan ? " selected" : "";
+    var points = plan.points.map(function (p) { return "<li>" + p + "</li>"; }).join("");
+    return '<div class="plan' + chosen + '" data-plan="' + plan.name + '" role="button" tabindex="0">' +
+      '<span class="tag">' + plan.tag + "</span>" +
+      "<h3>" + plan.name + "</h3>" +
+      '<div class="price">$' + plan.price + "<small>/month</small></div>" +
+      "<ul>" + points + "</ul></div>";
+  }).join("");
+
+  /* Dabbe par click ho to woh plan chun lo */
+  box.querySelectorAll(".plan").forEach(function (el) {
+    el.addEventListener("click", function () {
+      selectedPlan = el.getAttribute("data-plan");
+      renderPlans();
+      updatePayButton();
+    });
+  });
+}
+
+/* Payment button par chune hue plan ki qeemat likho */
+function updatePayButton() {
+  var plan = PLANS.find(function (p) { return p.name === selectedPlan; });
+  document.getElementById("payButton").textContent =
+    plan.name + " plan — $" + plan.price + "/month — continue to payment";
+}
+
+/*
+  Form ki maloomat payment ke saath kaise jayegi:
+  Paddle checkout mein "custom data" bheja ja sakta hai.
+  Hum business ka naam, type, city, phone, email aur plan
+  custom data mein dalenge. Payment pakki hote hi Paddle
+  hamare server ko khabar (webhook) bhejega, us khabar mein
+  yehi custom data hoga. Server usi se workspace banayega,
+  chat/booking link aur widget code tayyar karega, aur
+  welcome email bhej dega. Insaan ko kuch nahi karna parega.
+  Asal tareeqa Sprint 2 mein Paddle ke maujooda docs se
+  confirm karke lagana hai.
+*/
+function collectCustomData(form) {
+  return {
+    business: form.business.value.trim(),
+    type: form.type.value,
+    city: form.city.value.trim(),
+    phone: form.phone.value.trim(),
+    email: form.email.value.trim(),
+    plan: selectedPlan
+  };
+}
+
+document.getElementById("checkoutForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+  var customData = collectCustomData(event.target);
+  var link = PADDLE_LINKS[selectedPlan];
+
+  if (!link) {
+    /* Asal link abhi nahi laga, is liye sirf namuna dikhao */
+    document.getElementById("customDataPreview").textContent =
+      JSON.stringify(customData, null, 2);
+    document.getElementById("notice").classList.add("show");
+    document.getElementById("notice").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+
+  /* Asal link lag jaye to client ko Paddle ke page par bhejo.
+     Custom data bhejne ka asal code Sprint 2 mein yahan aayega. */
+  window.location.href = link;
+});
+
+renderPlans();
+updatePayButton();
+</script>
+</body>
+</html>

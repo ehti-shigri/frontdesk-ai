@@ -675,6 +675,92 @@ body.theme-editorial .footer-bottom { border-top-color: rgba(246,241,231,.22); }
   .top-actions select { font-size: 12px; padding: 7px 8px; }
 }
 
+/* ============================================================
+   Interactive polish — reveal, counters, FAQ accordion, tilt
+   Sab halka rakha hai; reduced-motion par sab band ho jata hai.
+   ============================================================ */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+#pricing, #audit { scroll-margin-top: 120px; }
+
+/* Scroll par section naram se zahir ho */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s ease; }
+.reveal.shown { opacity: 1; transform: translateY(0); }
+.grid > .card.reveal { animation: none; } /* reveal hi entry hai, dohri nahi */
+
+/* Logo ab button hai (home le jata hai) */
+.logo-btn { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; text-align: left; }
+.logo-btn span:last-child { display: block; }
+
+/* Animated counters wali patti */
+.stats-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-top: 22px; padding: 22px;
+  border-radius: 20px;
+  background: rgba(255,255,255,.66);
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 10px 28px rgba(31,52,84,.08), inset 0 1px 0 #fff;
+}
+.counter-num { font-size: 34px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.counter-card p { margin: 2px 0 0; }
+body.theme-midnight .stats-strip { background: rgba(19,29,40,.82); border-color: rgba(255,255,255,.10); }
+body.theme-editorial .stats-strip { background: #fffdf7; border: 1px solid #ddd2bd; border-radius: 6px; box-shadow: none; }
+body.theme-editorial .counter-num { font-family: Georgia, "Times New Roman", serif; font-weight: 600; }
+
+/* FAQ accordion */
+.faq-item { padding: 0; overflow: hidden; }
+.faq-q {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+  padding: 20px 22px; font-size: 16px; font-weight: 750; text-align: left;
+}
+.faq-icon {
+  flex: none; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center;
+  background: rgba(15,92,62,.12); color: #0f5c3e; font-size: 18px; font-weight: 800;
+  transition: transform .25s ease, background-color .25s ease;
+}
+.faq-q:hover .faq-icon { transform: scale(1.12); }
+body.theme-midnight .faq-icon { background: rgba(45,212,191,.16); color: #5eead4; }
+.faq-a { padding: 0 22px 20px; animation: rise-in .35s ease both; }
+.faq-a p { margin: 0; }
+
+/* Hero preview typing caret */
+.preview-msg.bot.typing::after {
+  content: "▍"; margin-left: 2px; animation: caret-blink .8s steps(1) infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0; } }
+.preview-booked { transition: opacity .5s ease; }
+
+/* Password Show/Hide */
+.password-wrap { position: relative; }
+.password-toggle {
+  position: absolute; right: 10px; bottom: 8px;
+  border: 0; background: transparent; color: inherit; opacity: .75;
+  font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 8px;
+}
+.password-toggle:hover { opacity: 1; }
+.password-wrap input { padding-right: 64px; }
+
+/* Keyboard focus saaf dikhe */
+:focus-visible { outline: 3px solid rgba(45,212,191,.75); outline-offset: 2px; }
+
+/* Footer back-to-top */
+.back-top {
+  border: 0; background: transparent; color: inherit; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 700; opacity: .8; padding: 0;
+}
+.back-top:hover { opacity: 1; }
+
+/* Mobile: counters 2x2, nav ka aakhri button poori line */
+@media (max-width: 760px) {
+  .stats-strip { grid-template-columns: 1fr 1fr; padding: 18px; gap: 14px; }
+  .counter-num { font-size: 27px; }
+  .nav button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .faq-q { padding: 17px 18px; font-size: 15px; }
+  .faq-a { padding: 0 18px 17px; }
+  #pricing, #audit { scroll-margin-top: 170px; }
+}
+
   </style>
 </head>
 <body>
@@ -1078,6 +1164,49 @@ function fdSaveConversation(clientId, conversation) {
   });
 }
 
+/* ---------------- 7b. Free audit leads ---------------- */
+
+// Free audit form ka lead database mein save karo.
+// Public banda sirf bhej sakta hai, parh nahi sakta (RLS),
+// is liye jawab mein row wapas nahi mangte.
+function fdSaveAuditLead(audit) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/audit_leads", {
+    method: "POST",
+    body: {
+      business: audit.business || "",
+      name: audit.name || "",
+      contact: audit.contact || "",
+      type: audit.type || "Other",
+      status: audit.status || "New"
+    }
+  });
+}
+
+// Admin ke liye saare free audit leads lao, naye pehle.
+function fdLoadAuditLeads() {
+  if (!fdIsLiveMode()) return Promise.resolve([]);
+  return fdRequest("/rest/v1/audit_leads?select=id,business,name,contact,type,status,created_at&order=created_at.desc")
+    .then(function (rows) {
+      return (rows || []).map(function (row) {
+        return {
+          id: row.id, business: row.business, name: row.name,
+          contact: row.contact, type: row.type,
+          status: row.status || "New", createdAt: row.created_at
+        };
+      });
+    });
+}
+
+// Audit lead ki halat badlo: New, Contacted, Done. Sirf admin kar sakta hai.
+function fdUpdateAuditLeadStatus(auditId, status) {
+  if (!fdIsLiveMode()) return Promise.resolve(null);
+  return fdRequest("/rest/v1/audit_leads?id=eq." + auditId, {
+    method: "PATCH",
+    body: { status: status }
+  });
+}
+
 /* ---------------- 8. Dashboard se tabdeeli karna ---------------- */
 
 // Lead ki halat badlo: New, Contacted, Booked, Done.
@@ -1273,9 +1402,9 @@ var DEMO_DATA = {
   ai: {
     enabled: false,
     providers: [
-      { name: "Gemini", model: "gemini-flash-lite", endpoint: "", enabled: true },
+      { name: "Gemini", model: "gemini-3.5-flash-lite", endpoint: "", enabled: true },
       { name: "Grok", model: "grok-4.3", endpoint: "", enabled: true },
-      { name: "DeepSeek", model: "deepseek-chat", endpoint: "", enabled: true }
+      { name: "DeepSeek", model: "deepseek-flash", endpoint: "", enabled: true }
     ]
   },
   clients: [
@@ -1487,14 +1616,25 @@ async function askOpenSourceAI(options) {
         // Keys browser mein nahi hoti. Server wala Worker khud key lagata hai.
         "Authorization": "Bearer local"
       },
-      body: JSON.stringify({
-        model: options.model,
-        temperature: 0.3, // kam temperature = seedha, mehfooz jawab
-        messages: [
-          { role: "system", content: systemMessage },
-          { role: "user", content: options.question }
-        ]
-      }),
+      // Apna Worker system hidayat khud banata hai, is liye use
+      // sirf sawal aur business maloomat bhejte hain. Local Ollama
+      // ko purani messages wali shape chahiye hoti hai.
+      body: JSON.stringify(
+        options.endpoint.includes("localhost")
+          ? {
+              model: options.model,
+              temperature: 0.3,
+              messages: [
+                { role: "system", content: systemMessage },
+                { role: "user", content: options.question }
+              ]
+            }
+          : {
+              question: options.question,
+              businessInfo: options.businessInfo,
+              language: options.language
+            }
+      ),
       signal: controller.signal
     });
 
@@ -1618,7 +1758,8 @@ async function askWithFallback(providers, question, businessInfo, language) {
 var STORAGE_KEY = "frontdesk-ai-v1";
 var chatMessages = [];   // messages of the current chat test
 var bookingDraft = null; // step-by-step booking inside the chat
-var liveLoading = false; // asal data database se aa raha hai ya nahi
+var liveLoading = false;
+var pendingScroll = null; // footer link se kis section par jana hai // asal data database se aa raha hai ya nahi
 var state = loadState();
 var session = liveMode() ? null : loadSession(); // live mein session Supabase se aata hai
 
@@ -1646,19 +1787,18 @@ function syncLive(promise, failMessage) {
 // Browser se purana demo data lao, warna naya demo data use karo.
 function loadState() {
   if (liveMode()) {
-    // Live mode: clients database se aayenge, purana demo data nahi chalega.
-    // Sirf design aur audit leads browser se yaad rakho.
+    // Live mode: clients aur audit leads database se aayenge.
+    // Browser se sirf design wali pasand yaad rakho.
     var shell = JSON.parse(JSON.stringify(DEMO_DATA));
     shell.clients = [];
     shell.audits = [];
     try {
       var prefs = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (prefs) {
-        if (prefs.theme) shell.theme = prefs.theme;
         shell.themeChosen = Boolean(prefs.themeChosen);
+        shell.theme = shell.themeChosen && prefs.theme ? prefs.theme : "midnight";
         if (prefs.chatLanguage) shell.chatLanguage = prefs.chatLanguage;
         if (prefs.ai) shell.ai = prefs.ai;
-        if (Array.isArray(prefs.audits)) shell.audits = prefs.audits;
       }
     } catch (error) {}
     return shell;
@@ -1696,7 +1836,7 @@ function saveState() {
       // Asal client data browser mein save nahi karte, woh database mein hai.
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         theme: state.theme, themeChosen: state.themeChosen,
-        chatLanguage: state.chatLanguage, ai: state.ai, audits: state.audits
+        chatLanguage: state.chatLanguage, ai: state.ai
       }));
       return;
     }
@@ -1791,7 +1931,9 @@ function loadLiveData() {
 
   var job;
   if (session && session.role === "admin") {
-    job = fdLoadAllClients();
+    // Admin ko clients ke saath free audit leads bhi database se milte hain.
+    job = Promise.all([fdLoadAllClients(), fdLoadAuditLeads().catch(function () { return state.audits || []; })])
+      .then(function (parts) { state.audits = parts[1]; return parts[0]; });
   } else if (session && session.role === "client" && session.clientId) {
     job = fdLoadClientWorkspace(session.clientId).then(function (client) {
       return client ? [client] : [];
@@ -1937,7 +2079,7 @@ function badge(text) {
 
 // Poori screen dobara banao. Har tabdeeli ke baad yehi chalta hai.
 function render() {
-  document.body.className = "theme-" + (state.theme || "glass");
+  document.body.className = "theme-" + (state.theme || "midnight");
   var app = document.getElementById("app");
   var html = renderTopBar();
 
@@ -1966,6 +2108,12 @@ function render() {
   html += renderFooter();
   app.innerHTML = html;
   bindEvents();
+  startPageEffects();
+  // Naya page khule to upar se shuru karo (chat par nahi).
+  if (render.lastView !== state.view) {
+    render.lastView = state.view;
+    if (typeof window !== "undefined" && window.scrollTo) window.scrollTo(0, 0);
+  }
 
   var chatBox = document.getElementById("chatBox");
   if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
@@ -1973,7 +2121,7 @@ function render() {
 
 // Design selector ka ek option banao.
 function themeOption(value, label) {
-  var selected = (state.theme || "glass") === value ? " selected" : "";
+  var selected = (state.theme || "midnight") === value ? " selected" : "";
   return '<option value="' + value + '"' + selected + ">" + label + "</option>";
 }
 
@@ -2007,9 +2155,9 @@ function renderFooter() {
 
         '<nav class="footer-col" aria-label="Product">' +
           "<h4>Product</h4>" +
-          '<button data-action="go" data-view="public">Live demo</button>' +
+          '<button data-action="go" data-view="demo">Live demo</button>' +
           '<button data-action="go" data-view="chat">Test chatbot</button>' +
-          '<button data-action="go" data-view="admin">Client login</button>' +
+          '<button data-action="go" data-view="admin">Login / Sign Up</button>' +
         "</nav>" +
 
         '<nav class="footer-col" aria-label="Resources">' +
@@ -2017,14 +2165,14 @@ function renderFooter() {
           '<button data-action="open-article" data-index="0">Dental clinic guide</button>' +
           '<button data-action="open-article" data-index="1">Salon booking guide</button>' +
           '<button data-action="open-article" data-index="2">Chatbot vs receptionist</button>' +
-          '<button data-action="go" data-view="public">Free chatbot audit</button>' +
+          '<button data-action="go" data-view="public" data-scroll="audit">Free chatbot audit</button>' +
           '<button data-action="go" data-view="guide">Add the code to your website</button>' +
         "</nav>" +
 
         '<nav class="footer-col" aria-label="Company">' +
           "<h4>Company</h4>" +
-          '<button data-action="go" data-view="public">About Greetease</button>' +
-          '<button data-action="go" data-view="public">Pricing</button>' +
+          '<button data-action="go" data-view="about">About Greetease</button>' +
+          '<button data-action="go" data-view="public" data-scroll="pricing">Pricing</button>' +
           '<button data-action="go" data-view="privacy">Privacy policy</button>' +
           '<button data-action="go" data-view="terms">Terms of service</button>' +
         "</nav>" +
@@ -2041,6 +2189,7 @@ function renderFooter() {
 
       '<div class="footer-bottom">' +
         "<span>© " + year + " Greetease. All rights reserved.</span>" +
+        '<button class="back-top" data-action="back-top">Back to top ↑</button>' +
         '<span class="muted">Sample businesses are shown for demonstration. ' +
         "Card payments are handled by a secure payment provider; card details never reach us.</span>" +
       "</div>" +
@@ -2057,7 +2206,7 @@ function renderTopBar() {
 
   return (
     '<header class="topbar">' +
-      '<div class="logo"><div class="logo-mark">G</div><div>Greetease<small>GREET WITH EASE</small></div></div>' +
+      '<button class="logo logo-btn" data-action="go" data-view="public" aria-label="Greetease home"><span class="logo-mark">G</span><span>Greetease<small>GREET WITH EASE</small></span></button>' +
       '<nav class="nav">' +
         navButton("public", "Home") +
         navButton("about", "About Us") +
@@ -2086,7 +2235,7 @@ function renderTopBar() {
 function renderPublicPage() {
   var businessCards = state.clients.map(function (client) {
     return (
-      '<article class="card business-card" style="--brand:' + escapeHtml(client.color) + '">' +
+      '<article class="card business-card reveal tilt" style="--brand:' + escapeHtml(client.color) + '">' +
         '<span class="tag">' + escapeHtml(client.type) + " · " + escapeHtml(client.city) + "</span>" +
         "<h3 style=\"margin-top:14px\">" + escapeHtml(client.name) + "</h3>" +
         '<p class="muted">' + escapeHtml(client.timings) + "<br>" + escapeHtml(client.location) + "</p>" +
@@ -2097,13 +2246,21 @@ function renderPublicPage() {
 
   var articleCards = state.articles.map(function (article, index) {
     return (
-      '<article class="card"><span class="tag">' + escapeHtml(article.tag) + "</span>" +
+      '<article class="card reveal tilt"><span class="tag">' + escapeHtml(article.tag) + "</span>" +
       '<h3 style="margin-top:14px">' + escapeHtml(article.title) + "</h3>" +
       '<p class="muted">' + escapeHtml(article.text) + "</p>" +
       '<button class="btn ghost small-btn" data-action="open-article" data-index="' + index + '">Read article</button></article>'
     );
   }).join("");
 
+  if (!businessCards) {
+    businessCards = '<article class="card reveal"><h3>Demo businesses are loading</h3>' +
+      '<p class="muted">Please wait a moment, or request a free audit below and we will show you a live demo.</p></article>';
+  }
+  if (!articleCards) {
+    articleCards = '<article class="card reveal"><h3>Guides are coming soon</h3>' +
+      '<p class="muted">Meanwhile, try the live chatbot demo above.</p></article>';
+  }
   return (
     '<main class="page">' +
       '<section class="hero">' +
@@ -2122,17 +2279,24 @@ function renderPublicPage() {
         '<div class="hero-preview">' +
           '<div class="preview-head"><strong>BrightSmile Dental</strong><span>Website chat · 9:42 PM</span></div>' +
           '<div class="preview-msg customer">Hi, how much is teeth whitening?</div>' +
-          '<div class="preview-msg bot">Hello! Teeth Whitening is £199 and takes about 60 minutes. Would you like me to book you in?</div>' +
+          '<div class="preview-msg bot" data-typing="Hello! Teeth Whitening is £199 and takes about 60 minutes. Would you like me to book you in?">Hello! Teeth Whitening is £199 and takes about 60 minutes. Would you like me to book you in?</div>' +
           '<div class="preview-msg customer">Saturday morning, please.</div>' +
           '<div class="preview-booked">Appointment saved — Saturday, 11:00 AM. Lead sent to the clinic dashboard.</div>' +
         "</div>" +
       "</section>" +
 
-      '<h2 class="section-title">Try a sample business</h2>' +
+      '<section class="stats-strip reveal" aria-label="Greetease at a glance">' +
+        counterCard(24, "/7", "answering customers, even after closing time") +
+        counterCard(1, " line", "of code adds the chatbot to your website") +
+        counterCard(2, "", "languages: English and Roman Urdu") +
+        counterCard(100, "%", "of enquiries saved as leads in your dashboard") +
+      "</section>" +
+
+      '<h2 class="section-title reveal">Try a sample business</h2>' +
       '<p class="section-sub">These are sample workspaces. A real client gets the same template with their own services, prices and FAQs.</p>' +
       '<section class="grid grid-3">' + businessCards + "</section>" +
 
-      '<h2 class="section-title">What is included</h2>' +
+      '<h2 class="section-title reveal">What is included</h2>' +
       '<p class="section-sub">One setup for the business, one simple dashboard for the owner.</p>' +
       '<section class="grid grid-3">' +
         featureCard("Website + WhatsApp Chatbot", "Answers common questions in seconds, in English or Roman Urdu.") +
@@ -2143,15 +2307,15 @@ function renderPublicPage() {
         featureCard("Reminders & Export", "WhatsApp reminder links and one-click CSV export for Google Sheets.") +
       "</section>" +
 
-      '<h2 class="section-title">Simple pricing</h2>' +
-      '<p class="section-sub">Demo prices for Version 1. Final price is confirmed before setup.</p>' +
+      '<h2 class="section-title reveal" id="pricing">Simple pricing</h2>' +
+      '<p class="section-sub">Final price is confirmed before setup. No hidden charges.</p>' +
       '<section class="grid grid-3">' +
         priceCard("Starter", "$49", "Website chatbot, FAQs, lead capture and client dashboard.") +
         priceCard("Growth", "$99", "Everything in Starter, plus WhatsApp booking and reminders.") +
         priceCard("Setup", "One-time", "We add your services, prices, timings and FAQs, then test it with you.") +
       "</section>" +
 
-      '<h2 class="section-title">Get a free chatbot audit</h2>' +
+      '<h2 class="section-title reveal" id="audit">Get a free chatbot audit</h2>' +
       '<p class="section-sub">Tell us about your business and we will show you exactly where enquiries are being missed. No cost, no obligation.</p>' +
       '<section class="card" style="max-width:760px"><form id="auditForm" class="form-grid">' +
         field("Business name", "business", "Example: BrightSmile Dental", true) +
@@ -2161,7 +2325,7 @@ function renderPublicPage() {
         '<div class="full"><button class="btn" type="submit" style="width:100%">Request my free audit</button></div>' +
       "</form></section>" +
 
-      '<h2 class="section-title">From the blog</h2>' +
+      '<h2 class="section-title reveal">From the blog</h2>' +
       '<p class="section-sub">Guides that bring clinics and salons to the demo.</p>' +
       '<section class="grid grid-3">' + articleCards + "</section>" +
     "</main>"
@@ -2170,13 +2334,20 @@ function renderPublicPage() {
 
 // Ek feature wala chhota card banao.
 function featureCard(title, text) {
-  return '<article class="card"><h3>' + title + '</h3><p class="muted">' + text + "</p></article>";
+  return '<article class="card reveal tilt"><h3>' + title + '</h3><p class="muted">' + text + "</p></article>";
 }
 
 // Ek price wala card banao.
 function priceCard(name, price, text) {
-  return '<article class="card"><span class="tag">' + name + '</span><div class="price" style="margin:14px 0 8px">' +
-    price + '<span class="small muted"> / month</span></div><p class="muted">' + text + "</p></article>";
+  var suffix = price.charAt(0) === "$" ? '<span class="small muted"> / month</span>' : "";
+  return '<article class="card reveal tilt"><span class="tag">' + name + '</span><div class="price" style="margin:14px 0 8px">' +
+    price + suffix + '</div><p class="muted">' + text + "</p></article>";
+}
+
+// Ginti wala chhota card (animated counter ke liye).
+function counterCard(number, suffix, label) {
+  return '<div class="counter-card"><div class="counter-num"><span data-count="' + number + '">0</span>' +
+    escapeHtml(suffix) + '</div><p class="muted small">' + label + "</p></div>";
 }
 
 /* ---------------- 5. Blog article ---------------- */
@@ -2252,6 +2423,12 @@ function renderLegalPage(kind) {
 // Blog article ka poora page banao.
 function renderArticle() {
   var article = state.articles[state.articleIndex || 0] || state.articles[0];
+  if (!article) {
+    return '<main class="page"><article class="card" style="max-width:780px;margin:0 auto">' +
+      "<h1 style=\"font-size:32px;margin:0 0 12px\">Guides are coming soon</h1>" +
+      '<p class="muted">Meanwhile, try the live chatbot demo.</p>' +
+      '<button class="btn" data-action="go" data-view="demo">See the demo</button></article></main>';
+  }
   return (
     '<main class="page"><article class="card" style="max-width:780px;margin:0 auto">' +
       '<span class="tag">' + escapeHtml(article.tag) + "</span>" +
@@ -2374,9 +2551,12 @@ function renderFaqPage() {
     ["How does payment work?",
      "By card through a secure payment provider — card details never reach us. Everything is explained clearly before setup begins."]
   ];
-  var cards = faqs.map(function (item) {
-    return '<article class="card"><h3 style="margin:0 0 8px">' + escapeHtml(item[0]) +
-      '</h3><p class="muted">' + escapeHtml(item[1]) + "</p></article>";
+  var cards = faqs.map(function (item, index) {
+    var open = index === 0;
+    return '<article class="card faq-item reveal">' +
+      '<button class="faq-q" aria-expanded="' + open + '">' + escapeHtml(item[0]) +
+      '<span class="faq-icon" aria-hidden="true">' + (open ? "−" : "+") + "</span></button>" +
+      '<div class="faq-a"' + (open ? "" : " hidden") + '><p class="muted">' + escapeHtml(item[1]) + "</p></div></article>";
   }).join("");
   return (
     '<main class="page">' +
@@ -2396,7 +2576,7 @@ function renderFaqPage() {
 function renderDemoPage() {
   var cards = state.clients.map(function (client) {
     return (
-      '<article class="card business-card" style="--brand:' + escapeHtml(client.color) + '">' +
+      '<article class="card business-card reveal tilt" style="--brand:' + escapeHtml(client.color) + '">' +
         '<span class="tag">' + escapeHtml(client.type) + " · " + escapeHtml(client.city) + "</span>" +
         '<h3 style="margin-top:14px">' + escapeHtml(client.name) + "</h3>" +
         '<p class="muted">' + escapeHtml(client.timings) + "<br>" + escapeHtml(client.location) + "</p>" +
@@ -2409,7 +2589,10 @@ function renderDemoPage() {
       '<div class="page-head"><div><h1>Demo Page</h1>' +
       "<p>These are sample businesses. Open any of them and test the real chatbot: " +
       "ask a price, ask the timings, book an appointment.</p></div></div>" +
-      '<section class="grid grid-3">' + cards + "</section>" +
+      '<section class="grid grid-3">' + (cards ||
+        '<article class="card reveal"><h3>Demo businesses are loading</h3>' +
+        '<p class="muted">Please wait a moment and refresh, or request a free audit from the home page.</p></article>') +
+      "</section>" +
     "</main>"
   );
 }
@@ -2424,7 +2607,8 @@ function renderLogin() {
       "or as a client to open your own dashboard.</p>" +
       '<form id="loginForm" class="form-grid">' +
         '<div class="full">' + field("Email", "email", "you@business.com", true, "email") + "</div>" +
-        '<div class="full">' + field("Password", "password", "Your password", true, "password") + "</div>" +
+        '<div class="full password-wrap">' + field("Password", "password", "Your password", true, "password") +
+          '<button type="button" class="password-toggle" id="passwordToggle" aria-label="Show password">Show</button></div>' +
         '<div class="full"><button class="btn" type="submit" style="width:100%">Login</button></div>' +
       "</form>" +
       '<p class="muted small" style="margin-top:16px">New business? To sign up, first request a free audit. ' +
@@ -2569,13 +2753,17 @@ function renderAutomation() {
 
 // Website se aaye hue free audit leads, sirf Admin ko dikhte hain.
 function renderAuditLeads() {
-  if (!state.audits || state.audits.length === 0) return "";
-  var rows = state.audits.map(function (audit) {
+  if (!state.audits || state.audits.length === 0) {
+    return '<section class="card" style="margin-top:18px"><h3>Free audit leads</h3>' +
+      '<p class="muted">No free audit leads yet. When a business fills the free audit form on the website, it will appear here.</p></section>';
+  }
+  var rows = state.audits.map(function (audit, index) {
     return "<tr><td><strong>" + escapeHtml(audit.business) + "</strong><br>" +
       '<span class="muted small">' + escapeHtml(audit.type) + "</span></td>" +
       "<td>" + escapeHtml(audit.name) + "<br>" +
       '<span class="muted small">' + escapeHtml(audit.contact) + "</span></td>" +
-      "<td>" + badge(audit.status) + "</td></tr>";
+      "<td>" + badge(audit.status) +
+      ' <button class="btn ghost small" data-action="audit-status" data-index="' + index + '">Next status</button></td></tr>';
   }).join("");
   return '<section class="card" style="margin-top:18px"><h3>Free audit leads</h3>' +
     '<div class="table-wrap"><table><thead><tr><th>Business</th><th>Contact</th><th>Status</th></tr></thead>' +
@@ -2627,8 +2815,8 @@ function statCard(label, value, hint) {
 
 // Form ka ek khana banao, label samait.
 function field(label, name, placeholder, required, type) {
-  return "<div><label>" + label + '</label><input name="' + name + '" type="' + (type || "text") +
-    '" placeholder="' + placeholder + '"' + (required ? " required" : "") + "></div>";
+  return "<div><label>" + label + '<input name="' + name + '" type="' + (type || "text") +
+    '" placeholder="' + placeholder + '"' + (required ? " required" : "") + "></label></div>";
 }
 
 // Form ka dropdown banao.
@@ -2636,7 +2824,7 @@ function selectField(label, name, options) {
   var html = options.map(function (option) {
     return '<option value="' + option + '">' + option + "</option>";
   }).join("");
-  return "<div><label>" + label + '</label><select name="' + name + '">' + html + "</select></div>";
+  return "<div><label>" + label + '<select name="' + name + '">' + html + "</select></label></div>";
 }
 
 /* ---------------- 8. Client Dashboard (client ka dashboard) ---------------- */
@@ -2784,7 +2972,7 @@ function renderClientDashboard() {
       '<section class="grid grid-2" style="margin-top:18px">' +
         '<article class="card"><h3>Conversation history</h3>' + conversations + "</article>" +
         '<article class="card"><h3>Notifications</h3>' + notifications +
-        '<p class="muted small">In Version 1, notifications appear here. In Version 2, they will also go by email and WhatsApp.</p></article>' +
+        '<p class="muted small">New lead and booking notifications appear here.</p></article>' +
       "</section>" +
     "</main>"
   );
@@ -2867,10 +3055,10 @@ function renderChat() {
     return '<option value="' + item.id + '"' + selected + ">" + escapeHtml(item.name) + "</option>";
   }).join("");
 
-  var serviceOptions = client.services.map(function (service) {
+  var serviceOptions = client.services.length ? client.services.map(function (service) {
     return '<option value="' + escapeHtml(service.name) + '">' +
       escapeHtml(service.name) + " — " + escapeHtml(service.price) + "</option>";
-  }).join("");
+  }).join("") : '<option value="General enquiry">General enquiry</option>';
 
   var messages = chatMessages.map(function (message) {
     return '<div class="msg ' + message.from + '">' + escapeHtml(message.text) + "</div>";
@@ -2890,7 +3078,7 @@ function renderChat() {
 
       '<section class="chat-layout">' +
         '<article class="card">' +
-          '<div class="form-grid"><div><label>Business</label><select id="chatClientSwitch">' + clientOptions + "</select></div>" +
+          '<div class="form-grid"><div><label for="chatClientSwitch">Business</label><select id="chatClientSwitch">' + clientOptions + "</select></div>" +
           '<div><label>WhatsApp preview</label><a class="btn whatsapp" style="display:block;text-align:center" target="_blank" rel="noopener" href="' +
             whatsapp + '">Open WhatsApp chat</a></div></div>' +
           '<div class="quick">' +
@@ -2904,7 +3092,7 @@ function renderChat() {
           '<div id="chatBox" class="chat-box">' + messages + "</div>" +
           '<form id="chatForm" class="chat-form"><input name="message" placeholder="Type your question..." autocomplete="off" required>' +
           '<button class="btn" type="submit">Send</button></form>' +
-          '<p class="muted small">The Version 1 bot answers from your services and FAQs. In Version 2, it connects to an AI model.</p>' +
+          '<p class="muted small">The chatbot answers from the business own services, prices and FAQs. If it is unsure, it saves your question for the team instead of guessing.</p>' +
         "</article>" +
 
         '<aside class="card"><h3>Book an appointment</h3>' +
@@ -2912,9 +3100,9 @@ function renderChat() {
           '<form id="bookingForm" class="form-grid">' +
             field("Your name", "name", "Full name", true) +
             field("Phone / WhatsApp", "phone", "+44 ...", true) +
-            '<div class="full"><label>Service</label><select name="service">' + serviceOptions + "</select></div>" +
-            '<div><label>Date</label><input type="date" name="date" required></div>' +
-            '<div><label>Time</label><input type="time" name="time" required></div>' +
+            '<div class="full"><label>Service<select name="service">' + serviceOptions + "</select></label></div>" +
+            '<div><label>Date<input type="date" name="date" required></label></div>' +
+            '<div><label>Time<input type="time" name="time" required></label></div>' +
             '<div class="full"><button class="btn" type="submit" style="width:100%">Confirm booking</button></div>' +
           "</form>" +
           '<hr style="border:0;border-top:1px solid #e5e7eb;margin:22px 0">' +
@@ -3048,13 +3236,20 @@ function bindEvents() {
   });
 
   bindForm("auditForm", function (form) {
-    state.audits.unshift({
+    var audit = {
       business: String(form.get("business")).trim(),
       name: String(form.get("name")).trim(),
       contact: String(form.get("contact")).trim(),
       type: String(form.get("type")),
       status: "New"
-    });
+    };
+    state.audits.unshift(audit);
+    // Live mode mein lead database mein jata hai, taake Admin ko
+    // kisi bhi device se dikhe. Demo mode mein sirf browser mein rehta hai.
+    if (liveMode()) {
+      syncLive(fdSaveAuditLead(audit),
+        "Could not send your audit request. Please try again.");
+    }
     saveState(); render();
     showToast("Thank you! Your audit request has been received; we will be in touch soon.");
   });
@@ -3085,6 +3280,27 @@ function bindEvents() {
   bindForm("bookingForm", bookAppointment);
   bindForm("importFaqForm", importFaqs);
   bindForm("importBackupForm", importBackup);
+
+  // FAQ accordion: sawal par click, jawab khule ya band ho.
+  document.querySelectorAll(".faq-q").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var answer = button.nextElementSibling;
+      var opening = answer.hidden;
+      answer.hidden = !opening;
+      button.setAttribute("aria-expanded", opening);
+      button.querySelector(".faq-icon").textContent = opening ? "−" : "+";
+    });
+  });
+
+  // Password dikhao / chhupao wala chhota button.
+  var passwordToggle = document.getElementById("passwordToggle");
+  if (passwordToggle) passwordToggle.addEventListener("click", function () {
+    var input = document.querySelector('input[name="password"]');
+    var show = input.type === "password";
+    input.type = show ? "text" : "password";
+    passwordToggle.textContent = show ? "Hide" : "Show";
+    passwordToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
 
   var themeSwitch = document.getElementById("themeSwitch");
   if (themeSwitch) themeSwitch.addEventListener("change", function () {
@@ -3120,13 +3336,18 @@ function bindForm(id, handler) {
 
 // Har button click yahan aata hai; action dekh kar kaam hota hai.
 function handleAction(action, data) {
-  var adminOnly = ["delete-client", "toggle-client", "reset-demo"];
+  var adminOnly = ["delete-client", "toggle-client", "reset-demo", "audit-status"];
   if (adminOnly.includes(action) && (!session || session.role !== "admin")) {
     showToast("Only Admin can do this.");
     return;
   }
   if (action === "go") {
     state.view = data.view;
+    if (data.scroll) pendingScroll = data.scroll;
+  }
+  if (action === "back-top" && typeof window !== "undefined") {
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+    return;
   }
   if (action === "logout") {
     session = null;
@@ -3203,6 +3424,17 @@ function handleAction(action, data) {
     }
     logActivity(selectedClient(), "Lead status: " + lead.name + " -> " + lead.status);
   }
+  if (action === "audit-status") {
+    var auditLead = state.audits[Number(data.index)];
+    if (auditLead) {
+      var auditOrder = ["New", "Contacted", "Done"];
+      auditLead.status = auditOrder[(auditOrder.indexOf(auditLead.status) + 1) % auditOrder.length];
+      if (liveMode() && auditLead.id) {
+        syncLive(fdUpdateAuditLeadStatus(auditLead.id, auditLead.status));
+      }
+      showToast("Audit lead status: " + auditLead.status + ".");
+    }
+  }
   if (action === "cancel-appointment") {
     var cancelled = selectedClient().appointments[Number(data.index)];
     cancelled.status = "Cancelled";
@@ -3227,7 +3459,9 @@ function handleAction(action, data) {
   if (action === "export-backup") exportBackup();
   if (action === "copy-embed") copyText(embedCode(selectedClient()), "Embed code copied.");
   if (action === "copy-booking-link") {
-    copyText(window.location.href.split("#")[0] + "#book/" + selectedClient().id, "Booking link copied.");
+    var bookingClient = selectedClient();
+    if (!bookingClient) { showToast("No business is selected yet."); return; }
+    copyText(window.location.href.split("#")[0] + "#book/" + bookingClient.id, "Booking link copied.");
   }
   if (action === "copy-link") copyChatbotLink();
   if (action === "reset-demo") {
@@ -3729,6 +3963,113 @@ function copyChatbotLink() {
   copyText(base + "#chat/" + selectedClient().id, "Chatbot link copied.");
 }
 
+
+
+/* ---------------- 10b. Page effects (animation) ---------------- */
+
+// User ne motion band rakha hai to animation nahi chalegi.
+function reducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+var effectTimers = []; // purane timers, naya page khulte hi band
+
+// Har render ke baad: reveal, counter, tilt aur typing chalao.
+function startPageEffects() {
+  if (typeof document === "undefined") return;
+  effectTimers.forEach(clearInterval);
+  effectTimers = [];
+
+  // Footer se aaye hon to us section tak smooth scroll karo.
+  if (pendingScroll) {
+    var target = document.getElementById(pendingScroll);
+    pendingScroll = null;
+    if (target) setTimeout(function () {
+      target.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
+    }, 60);
+  }
+
+  revealOnScroll();
+  animateCounters();
+  tiltCards();
+  typeHeroPreview();
+}
+
+// Section screen par aaye tab hi naram se zahir ho.
+function revealOnScroll() {
+  var items = document.querySelectorAll(".reveal");
+  if (reducedMotion() || typeof IntersectionObserver === "undefined") {
+    items.forEach(function (item) { item.classList.add("shown"); });
+    return;
+  }
+  var watcher = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("shown");
+        watcher.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  items.forEach(function (item) { watcher.observe(item); });
+}
+
+// Numbers 0 se asal qeemat tak ginein.
+function animateCounters() {
+  document.querySelectorAll("[data-count]").forEach(function (el) {
+    var goal = Number(el.dataset.count);
+    if (reducedMotion()) { el.textContent = goal; return; }
+    var start = null;
+    function step(now) {
+      if (!start) start = now;
+      var progress = Math.min((now - start) / 1100, 1);
+      el.textContent = Math.round(goal * progress);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// Card par mouse ghumao to halka sa jhuke (sirf mouse wali screen par).
+function tiltCards() {
+  if (reducedMotion() || !window.matchMedia("(pointer: fine)").matches) return;
+  document.querySelectorAll(".tilt").forEach(function (card) {
+    card.addEventListener("mousemove", function (event) {
+      var box = card.getBoundingClientRect();
+      var x = (event.clientX - box.left) / box.width - 0.5;
+      var y = (event.clientY - box.top) / box.height - 0.5;
+      card.style.transform = "perspective(800px) rotateX(" + (-y * 5) +
+        "deg) rotateY(" + (x * 5) + "deg) translateY(-3px)";
+    });
+    card.addEventListener("mouseleave", function () { card.style.transform = ""; });
+  });
+}
+
+// Hero preview mein bot ka jawab type hota hua dikhao, phir dohrao.
+function typeHeroPreview() {
+  var bubble = document.querySelector(".preview-msg.bot[data-typing]");
+  if (!bubble || reducedMotion()) return;
+  var fullText = bubble.dataset.typing;
+  var booked = document.querySelector(".preview-booked");
+  function play() {
+    bubble.textContent = "";
+    bubble.classList.add("typing");
+    if (booked) booked.style.opacity = "0";
+    var index = 0;
+    var timer = setInterval(function () {
+      index += 2;
+      bubble.textContent = fullText.slice(0, index);
+      if (index >= fullText.length) {
+        clearInterval(timer);
+        bubble.classList.remove("typing");
+        if (booked) booked.style.opacity = "1";
+      }
+    }, 24);
+    effectTimers.push(timer);
+  }
+  play();
+  effectTimers.push(setInterval(play, 9000));
+}
 
 /* ---------------- 11. Start the app ---------------- */
 
