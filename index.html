@@ -6,7 +6,7 @@
   <title>Greetease — Greet Every Customer, With Ease</title>
   <meta name="description" content="Website and WhatsApp chatbots, appointment booking and lead capture for clinics, salons and local businesses.">
   <meta name="theme-color" content="#0f5c3e">
-  <link rel="manifest" href="manifest.webmanifest">
+  
   <style>
 /*
   FrontDesk AI — glass design
@@ -1275,8 +1275,7 @@ function renderFooter() {
           "<h4>Product</h4>" +
           '<button data-action="go" data-view="public">Live demo</button>' +
           '<button data-action="open-chat" data-id="' + selectedClient().id + '">Test chatbot</button>' +
-          '<button data-action="go" data-view="client">Client dashboard</button>' +
-          '<button data-action="go" data-view="admin">Admin dashboard</button>' +
+          '<button data-action="go" data-view="admin">Client login</button>' +
         "</nav>" +
 
         '<nav class="footer-col" aria-label="Resources">' +
@@ -1326,10 +1325,10 @@ function renderTopBar() {
     '<header class="topbar">' +
       '<div class="logo"><div class="logo-mark">G</div><div>Greetease<small>GREET WITH EASE</small></div></div>' +
       '<nav class="nav">' +
-        navButton("public", "Demo Page") +
-        navButton("admin", "Admin Dashboard") +
-        navButton("client", "Client Dashboard") +
-        navButton("chat", "Test Chatbot") +
+        navButton("public", "Home") +
+        navButton("chat", "Live Demo") +
+        (session && session.role === "admin" ? navButton("admin", "Admin Dashboard") : "") +
+        (session && session.role === "client" ? navButton("client", "My Dashboard") : "") +
       "</nav>" +
       '<div class="top-actions">' +
       (session
@@ -1377,7 +1376,7 @@ function renderPublicPage() {
           "<p>Greetease replies on your website and WhatsApp, shares prices, books appointments and saves every lead — even when your team is busy or closed.</p>" +
           '<div class="hero-actions">' +
             '<button class="btn light" data-action="open-chat" data-id="' + selectedClient().id + '">See a live demo</button>' +
-            '<button class="btn" style="background:transparent;border-color:#7d968a;color:#f3efe4" data-action="go" data-view="admin">Open Admin Dashboard</button>' +
+            '<button class="btn" style="background:transparent;border-color:#7d968a;color:#f3efe4" data-action="go" data-view="admin">Client Login</button>' +
           "</div>" +
           '<div class="hero-note">Set up for you. No technical work for your team.</div>' +
         "</div>" +
