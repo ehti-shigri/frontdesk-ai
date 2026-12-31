@@ -1073,6 +1073,10 @@ function loadState() {
       if (!parsed.ai) parsed.ai = JSON.parse(JSON.stringify(DEMO_DATA.ai));
       if (!parsed.planLimits) parsed.planLimits = DEMO_DATA.planLimits;
       if (!parsed.audits) parsed.audits = [];
+      // Purana saved view samajh na aaye to Home kholo, khali page kabhi na aaye.
+      var knownViews = ["public", "admin", "client", "chat", "article",
+        "privacy", "terms", "guide", "about", "faqs", "demo"];
+      if (!knownViews.includes(parsed.view)) parsed.view = "public";
       parsed.clients.forEach(function (client) {
         if (!client.activity) client.activity = ["Workspace created"];
         if (client.paymentLink === undefined) client.paymentLink = "";
@@ -1147,7 +1151,7 @@ function resetDemo() {
   chatMessages = [];
   saveState();
   render();
-  showToast("Demo data reset ho gaya.");
+  showToast("Demo data has been reset.");
 }
 
 /* ---------------- 2. Small helper functions ---------------- */
@@ -1268,10 +1272,10 @@ function renderFooter() {
         '<div class="footer-brand">' +
           '<div class="logo"><span class="logo-mark">G</span>' +
           "<span>Greetease<small>Greet every customer, with ease</small></span></div>" +
-          '<p class="muted">Website aur WhatsApp chatbot jo customer ke sawalon ka jawab deta hai, ' +
-          "appointment book karta hai aur har lead aapke dashboard mein bhej deta hai, " +
-          "chahe team busy ho ya dukaan band.</p>" +
-          '<p class="muted small">Clinics, salons aur restaurants ke liye banaya gaya hai.</p>' +
+          '<p class="muted">A website and WhatsApp chatbot that answers customer questions, ' +
+          "books appointments and sends every lead to your dashboard, " +
+          "whether your team is busy or the business is closed.</p>" +
+          '<p class="muted small">Built for clinics, salons and restaurants.</p>' +
         "</div>" +
 
         '<nav class="footer-col" aria-label="Product">' +
@@ -1287,7 +1291,7 @@ function renderFooter() {
           '<button data-action="open-article" data-index="1">Salon booking guide</button>' +
           '<button data-action="open-article" data-index="2">Chatbot vs receptionist</button>' +
           '<button data-action="go" data-view="public">Free chatbot audit</button>' +
-          '<button data-action="go" data-view="guide">Website par code lagao</button>' +
+          '<button data-action="go" data-view="guide">Add the code to your website</button>' +
         "</nav>" +
 
         '<nav class="footer-col" aria-label="Company">' +
@@ -1299,19 +1303,19 @@ function renderFooter() {
         "</nav>" +
 
         '<div class="footer-col">' +
-          "<h4>Rabta karein</h4>" +
-          '<p class="muted">Sawal ho ya demo chahiye ho, email karein. ' +
-          "Hum ek working day ke andar jawab dete hain.</p>" +
+          "<h4>Contact us</h4>" +
+          '<p class="muted">Questions, or want a demo? Email us. ' +
+          "We reply within one working day.</p>" +
           '<p><a href="mailto:hello@greetease.com">hello@greetease.com</a></p>' +
-          '<p class="muted small">Lahore, Pakistan<br>UK, UAE aur US clients ke liye online setup</p>' +
+          '<p class="muted small">Lahore, Pakistan<br>Online setup for clients in the UK, UAE and US</p>' +
         "</div>" +
 
       "</div>" +
 
       '<div class="footer-bottom">' +
         "<span>© " + year + " Greetease. All rights reserved.</span>" +
-        '<span class="muted">Sample businesses demo ke liye hain. ' +
-        "Card payment mehfooz payment provider ke zariye hoti hai, card detail hamare paas nahi aati.</span>" +
+        '<span class="muted">Sample businesses are shown for demonstration. ' +
+        "Card payments are handled by a secure payment provider; card details never reach us.</span>" +
       "</div>" +
     "</footer>"
   );
@@ -1418,6 +1422,16 @@ function renderPublicPage() {
         priceCard("Setup", "One-time", "We add your services, prices, timings and FAQs, then test it with you.") +
       "</section>" +
 
+      '<h2 class="section-title">Get a free chatbot audit</h2>' +
+      '<p class="section-sub">Tell us about your business and we will show you exactly where enquiries are being missed. No cost, no obligation.</p>' +
+      '<section class="card" style="max-width:760px"><form id="auditForm" class="form-grid">' +
+        field("Business name", "business", "Example: BrightSmile Dental", true) +
+        field("Your name", "name", "Full name", true) +
+        field("Email or WhatsApp", "contact", "you@business.com", true) +
+        selectField("Business type", "type", ["Dental Clinic", "Aesthetic Clinic", "Salon", "Restaurant", "Other"]) +
+        '<div class="full"><button class="btn" type="submit" style="width:100%">Request my free audit</button></div>' +
+      "</form></section>" +
+
       '<h2 class="section-title">From the blog</h2>' +
       '<p class="section-sub">Guides that bring clinics and salons to the demo.</p>' +
       '<section class="grid grid-3">' + articleCards + "</section>" +
@@ -1445,14 +1459,14 @@ function priceCard(name, price, text) {
 function renderCodeGuide() {
   var client = selectedClient();
   var steps = [
-    ["WordPress", "Plugins se WPCode lagao, phir Code Snippets ke Header & Footer mein jao. Footer wale dabbe mein code paste karke Save kar do."],
-    ["Wix", "Settings mein Advanced ke neeche Custom Code kholo. Code paste karo, All pages chuno, jagah Body - end rakho, Apply karke publish kar do."],
-    ["Squarespace", "Settings, phir Advanced, phir Code Injection kholo. Footer wale dabbe mein code paste karke Save kar do."],
-    ["Shopify", "Online Store, Themes, phir Edit code. theme.liquid file ke aakhir mein body band hone se pehle code paste karke Save kar do."],
-    ["Apni HTML website", "Har page mein body band hone se bilkul pehle code dal do. Ek hi footer file hai to sirf wahan lagana kafi hai."],
-    ["Google Tag Manager", "Naya tag banao, type Custom HTML rakho, code paste karo, trigger All Pages rakho aur publish kar do."],
-    ["Blogger", "Theme mein Edit HTML kholo, body band hone wali jagah dhoondo, us se pehle code paste karke Save kar do."],
-    ["Website hi nahi hai", "Koi baat nahi. Booking link WhatsApp, Instagram bio aur Google profile par laga do, customer wahan se book kar lega."]
+    ["WordPress", "Install WPCode from Plugins, then go to Code Snippets, Header & Footer. Paste the code in the Footer box and click Save."],
+    ["Wix", "In Settings, open Custom Code under Advanced. Paste the code, choose All pages, set the placement to Body - end, click Apply and publish."],
+    ["Squarespace", "Open Settings, then Advanced, then Code Injection. Paste the code in the Footer box and click Save."],
+    ["Shopify", "Go to Online Store, Themes, then Edit code. Paste the code at the end of the theme.liquid file, just before the closing body tag, and click Save."],
+    ["Your own HTML website", "Add the code to every page, just before the closing body tag. If you have one shared footer file, adding it there is enough."],
+    ["Google Tag Manager", "Create a new tag, set the type to Custom HTML, paste the code, set the trigger to All Pages and publish."],
+    ["Blogger", "Open Edit HTML in Theme, find the closing body tag, paste the code just before it and click Save."],
+    ["No website yet", "No problem. Put your booking link on WhatsApp, your Instagram bio and your Google profile, and customers can book from there."]
   ];
   var cards = steps.map(function (step) {
     return '<article class="card"><h3>' + step[0] + '</h3><p class="muted">' + step[1] + "</p></article>";
@@ -1460,28 +1474,28 @@ function renderCodeGuide() {
 
   return (
     '<main class="page">' +
-      '<div class="page-head"><div><h1>Website par code kahan lagana hai</h1>' +
-      "<p>Sirf ek line code hai. Woh har page par, page ke aakhir mein lagta hai. " +
-      "Lagane ke baad neeche right corner mein Chat button nazar aayega.</p></div></div>" +
+      '<div class="page-head"><div><h1>Where to add the code on your website</h1>' +
+      "<p>It is just one line of code. It goes on every page, at the end of the page. " +
+      "Once added, a Chat button will appear in the bottom-right corner.</p></div></div>" +
 
-      '<section class="card"><h3>Aapka code</h3>' +
+      '<section class="card"><h3>Your code</h3>' +
         '<textarea rows="3" readonly>' + escapeHtml(embedCode(client)) + "</textarea>" +
         '<div class="row-actions" style="margin-top:12px">' +
-          '<button class="btn" data-action="copy-embed">Code copy karo</button>' +
-          '<button class="btn ghost" data-action="copy-booking-link">Booking link copy karo</button>' +
+          '<button class="btn" data-action="copy-embed">Copy the code</button>' +
+          '<button class="btn ghost" data-action="copy-booking-link">Copy booking link</button>' +
         "</div>" +
       "</section>" +
 
       '<section class="grid grid-2" style="margin-top:18px">' + cards + "</section>" +
 
-      '<section class="card" style="margin-top:18px"><h3>Code lag gaya, ab test karo</h3>' +
-        '<p class="muted">Website mobile aur computer dono par kholo. Chat button dabao, ' +
-        "kisi service ki price poochho, ek test appointment book karo, phir dashboard mein dekho " +
-        "ke lead aaya ya nahi. Test wali appointment baad mein Cancel kar do.</p>" +
-        "<h3 style=\"margin-top:18px\">Chat button nazar na aaye to</h3>" +
-        '<p class="muted">Website Ctrl + Shift + R se dobara kholo. Check karo code Footer ya ' +
-        "Body - end mein laga hai, Header mein nahi. Website publish hui hai ya sirf save. " +
-        "Phir bhi na aaye to hamien website ka link bhejo, password kabhi mat bhejna.</p>" +
+      '<section class="card" style="margin-top:18px"><h3>Code added? Now test it</h3>' +
+        '<p class="muted">Open your website on mobile and computer. Tap the Chat button, ' +
+        "ask the price of a service, book a test appointment, then check your dashboard " +
+        "to see the lead arrive. Cancel the test appointment afterwards.</p>" +
+        "<h3 style=\"margin-top:18px\">If the Chat button does not appear</h3>" +
+        '<p class="muted">Hard-refresh the website with Ctrl + Shift + R. Check the code is in the Footer or ' +
+        "Body - end, not the Header, and that the website is published, not just saved. " +
+        "If it still does not appear, send us your website link — never send your password.</p>" +
       "</section>" +
     "</main>"
   );
@@ -1492,17 +1506,17 @@ function renderLegalPage(kind) {
   var isPrivacy = kind === "privacy";
   var title = isPrivacy ? "Privacy Policy" : "Terms of Service";
   var body = isPrivacy
-    ? "<p>Hum sirf wohi maloomat lete hain jo service ke liye zaroori hai: business ki services, prices, timings, aur customer ka naam, number aur appointment.</p>" +
-      "<p>Har client ka data alag rakha jata hai. Ek client doosre ka data nahi dekh sakta. Customer ki maloomat kisi ko bechi nahi jati.</p>" +
-      "<p>AI jawab ke liye sirf business ki maloomat model ko di jati hai. Hassas data free AI tier par nahi bheja jata.</p>" +
-      "<p>Apna data delete karwana ho to business se ya hum se rabta karein, hum hata denge.</p>"
-    : "<p>Greetease chatbot, booking aur lead capture ki service deta hai. Har plan mein chats ki had likhi hoti hai, us se zyada istemal par bara plan lagega.</p>" +
-      "<p>Monthly fees mein hosting, chatbot aur API ka kharcha shamil hai. WhatsApp number client ka apna hoga.</p>" +
-      "<p>Chatbot sirf business ki di gayi maloomat se jawab deta hai. Ghalat maloomat business de to jawab bhi waisa hoga, is liye prices aur timings theek rakhna business ki zimmedari hai.</p>" +
-      "<p>Service kabhi bhi band ki ja sakti hai. Band karne par client apna data CSV ya backup file mein le sakta hai.</p>";
+    ? "<p>We only collect the information needed to provide the service: your business services, prices and timings, and your customers' names, phone numbers and appointments.</p>" +
+      "<p>Each client's data is kept separate. One client cannot see another client's data. Customer information is never sold.</p>" +
+      "<p>For AI replies, only your business information is shared with the model. Sensitive data is not sent to free AI tiers.</p>" +
+      "<p>To have your data deleted, contact the business or us and we will remove it.</p>"
+    : "<p>Greetease provides chatbot, booking and lead capture services. Each plan includes a stated chat limit; usage above that limit requires a larger plan.</p>" +
+      "<p>The monthly fee includes hosting, the chatbot and API costs. The WhatsApp number remains the client's own.</p>" +
+      "<p>The chatbot answers only from the information the business provides. If that information is wrong, the answers will be too, so keeping prices and timings accurate is the business's responsibility.</p>" +
+      "<p>You may cancel the service at any time. On cancellation, you can take your data with you as a CSV or backup file.</p>";
   return '<main class="page"><article class="card" style="max-width:780px;margin:0 auto">' +
     '<h1 style="font-size:32px;margin:0 0 16px">' + title + "</h1>" + body +
-    '<button class="btn ghost" data-action="go" data-view="public" style="margin-top:14px">Wapas</button>' +
+    '<button class="btn ghost" data-action="go" data-view="public" style="margin-top:14px">Back</button>' +
     "</article></main>";
 }
 
@@ -1514,12 +1528,12 @@ function renderArticle() {
       '<span class="tag">' + escapeHtml(article.tag) + "</span>" +
       '<h1 style="font-size:38px;line-height:1.15;margin:16px 0">' + escapeHtml(article.title) + "</h1>" +
       '<p style="font-size:17px">' + escapeHtml(article.text) + "</p>" +
-      "<p>Har local business ki sab se bari mushkil ye hai ke customer sawal poochta hai, lekin team us waqt busy hoti hai. Jawab late ho to customer doosri jagah chala jata hai. Isi liye pehla jawab foran milna chahiye, chahe woh price ho, timing ho ya appointment ki maloomat.</p>" +
-      "<p>Greetease isi kaam ke liye hai. Chatbot business ki apni services, prices aur FAQs se jawab deta hai, appointment save karta hai aur har lead dashboard mein bhej deta hai. Team ko sirf confirm karna hota hai.</p>" +
-      "<p>Shuruaat chhoti rakhein: pehle website chatbot, phir WhatsApp booking, phir reminders. Is tarah kharcha bhi kam rehta hai aur result bhi saaf nazar aata hai.</p>" +
+      "<p>The biggest problem for every local business is simple: a customer asks a question while the team is busy. If the reply comes late, the customer goes elsewhere. That is why the first reply should be instant, whether it is about a price, opening hours or booking an appointment.</p>" +
+      "<p>That is exactly what Greetease does. The chatbot answers from your own services, prices and FAQs, saves the appointment and sends every lead to your dashboard. Your team only has to confirm.</p>" +
+      "<p>Start small: first the website chatbot, then WhatsApp booking, then reminders. Costs stay low and the results are easy to see.</p>" +
       '<div class="row-actions" style="margin-top:22px">' +
-        '<button class="btn" data-action="open-chat" data-id="' + selectedClient().id + '">Live demo dekho</button>' +
-        '<button class="btn ghost" data-action="go" data-view="public">Wapas demo page</button>' +
+        '<button class="btn" data-action="open-chat" data-id="' + selectedClient().id + '">See the live demo</button>' +
+        '<button class="btn ghost" data-action="go" data-view="public">Back to demo page</button>' +
       "</div>" +
     "</article></main>"
   );
@@ -1531,19 +1545,52 @@ function renderArticle() {
   #book/brightsmile-dental   -> booking wala chat page
   #admin, #client, #public   -> dashboards aur demo page
 */
+/*
+  Dashboard ka link har login par naya, andaze se na lagne wala banta hai,
+  jaise #/portal-a7Kd9xQ2mP4zR8wL
+  Ek baat saaf samajh lo: link chhupana asal security nahi hai.
+  Asal hifazat login aur server par data ki bandish (Supabase Auth + RLS) hai.
+  Ye random link sirf itna karta hai ke bahar wala #admin likh kar
+  dashboard tak pohanchne ki koshish bhi na kar sake.
+*/
+function portalRoute() {
+  var saved = null;
+  try { saved = sessionStorage.getItem("greetease-route"); } catch (error) {}
+  if (saved && /^portal-[A-Za-z0-9]{16}$/.test(saved)) return saved;
+  var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  var random = "";
+  for (var i = 0; i < 16; i++) {
+    random += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  var route = "portal-" + random;
+  try { sessionStorage.setItem("greetease-route", route); } catch (error) {}
+  return route;
+}
+
+// Logout par random link bhi khatam kar do, taake agla login naya link banaye.
+function clearPortalRoute() {
+  try { sessionStorage.removeItem("greetease-route"); } catch (error) {}
+}
+
 function readRoute() {
-  var hash = window.location.hash.replace("#", "");
+  var hash = window.location.hash.replace("#", "").replace(/^\//, "");
   var parts = hash.split("/");
   if (parts[0] === "chat" || parts[0] === "book") {
     if (parts[1] && getClient(parts[1])) state.selectedClientId = parts[1];
     state.view = "chat";
     chatMessages = [];
-  } else if (parts[0] === "dashboard" || parts[0] === "login" || parts[0] === "admin" || parts[0] === "client") {
+  } else if (parts[0].indexOf("portal-") === 0 ||
+             ["dashboard", "login", "admin", "client"].includes(parts[0])) {
     // Dashboard ka asal pata link mein nahi likhte.
     // Login hai to usi ke role wala dashboard, warna login page.
+    // Purane #admin / #dashboard likhne par bhi yehi hoga:
+    // login nahi to login page, login hai to random portal link.
     state.view = session ? (session.role === "admin" ? "admin" : "client") : "admin";
   } else if (["public", "home", "about", "faqs", "demo", "chat", "guide", "privacy", "terms"].includes(parts[0])) {
     state.view = parts[0] === "home" ? "public" : parts[0];
+  } else {
+    // Khali ya na-maloom link ho to Home kholo, purana saved page nahi.
+    state.view = "public";
   }
 }
 
@@ -1551,7 +1598,8 @@ function readRoute() {
 function writeRoute() {
   var hash;
   if (state.view === "admin" || state.view === "client") {
-    hash = session ? "#dashboard" : "#login";
+    // Login hai to random portal link, warna sirf #login.
+    hash = session ? "#/" + portalRoute() : "#login";
   } else if (state.view === "public") {
     hash = "#home";
   } else {
@@ -1572,19 +1620,96 @@ function renderAboutPage() {
     '<main class="page"><section class="card" style="max-width:820px;margin:24px auto">' +
       '<span class="tag">About Us</span>' +
       '<h1 style="margin:14px 0 10px">Greetease — greet every customer, with ease.</h1>' +
-      '<p class="muted">Greetease clinics, salons, restaurants aur local businesses ke liye AI front desk hai. Jab aap ki team busy ho ya business band ho, Greetease website aur WhatsApp par customer ko foran jawab deta hai, prices aur timings batata hai, appointment book karta hai aur har lead aap ke dashboard mein save kar deta hai.</p>' +
-      '<p class="muted">Har business ko apna alag dashboard milta hai jahan sirf usi ka data hota hai: leads, appointments, conversations, services aur FAQs. Setup hum kar ke dete hain, aap ki team ko koi technical kaam nahi karna parta.</p>' +
-      '<p class="muted small">Naya business hai? Sign up ke liye pehle free audit form bharo, hum aap ka workspace bana kar login bhej dein ge.</p>' +
-      '<button class="btn ghost" data-action="go" data-view="public">Free audit ke liye jao</button>' +
+      '<p class="muted">Greetease is an AI front desk for clinics, salons, restaurants and local businesses. When your team is busy or the business is closed, Greetease replies to customers instantly on your website and WhatsApp, shares prices and timings, books appointments and saves every lead in your dashboard.</p>' +
+      '<p class="muted">Every business gets its own dashboard containing only its own data: leads, appointments, conversations, services and FAQs. We handle the setup for you, so your team has no technical work to do.</p>' +
+      '<p class="muted small">New here? To sign up, first complete the free audit form and we will set up your workspace and send you your login.</p>' +
+      '<button class="btn ghost" data-action="go" data-view="public">Get your free audit</button>' +
+    "</section></main>"
+  );
+}
+
+
+// FAQs page: hamare apne aam sawal jawab, English mein.
+function renderFaqPage() {
+  var faqs = [
+    ["What does Greetease do?",
+     "It answers your customers instantly on your website and WhatsApp, shares prices and timings, books appointments and saves every lead in your dashboard — even when your team is busy or the business is closed."],
+    ["How long does setup take?",
+     "Send us your services, prices, timings and FAQs, and your chatbot is usually ready within one working day."],
+    ["Do I need any technical skills?",
+     "No. Adding the chatbot to your website takes one line of code, and our step-by-step guide covers WordPress, Wix, Squarespace, Shopify and more. We can also add it for you."],
+    ["What if the chatbot does not know an answer?",
+     "It never guesses. It takes the customer's name and number and saves a lead so your team can follow up personally."],
+    ["Who can see my data?",
+     "Only you. Every client has a separate dashboard, and nobody can open it without logging in."],
+    ["How does payment work?",
+     "By card through a secure payment provider — card details never reach us. Everything is explained clearly before setup begins."]
+  ];
+  var cards = faqs.map(function (item) {
+    return '<article class="card"><h3 style="margin:0 0 8px">' + escapeHtml(item[0]) +
+      '</h3><p class="muted">' + escapeHtml(item[1]) + "</p></article>";
+  }).join("");
+  return (
+    '<main class="page">' +
+      '<div class="page-head"><div><h1>FAQs</h1>' +
+      "<p>Answers to the questions businesses ask us most. Anything else? " +
+      "Request a free audit and we will reply within one working day.</p></div></div>" +
+      '<section class="grid grid-2">' + cards + "</section>" +
+      '<div class="row-actions" style="margin-top:22px">' +
+        '<button class="btn" data-action="go" data-view="demo">See the demo</button>' +
+        '<button class="btn ghost" data-action="go" data-view="chat">Test the chatbot</button>' +
+      "</div>" +
+    "</main>"
+  );
+}
+
+// Demo Page: sample businesses jin ka chatbot test kar sakte hain.
+function renderDemoPage() {
+  var cards = state.clients.map(function (client) {
+    return (
+      '<article class="card business-card" style="--brand:' + escapeHtml(client.color) + '">' +
+        '<span class="tag">' + escapeHtml(client.type) + " · " + escapeHtml(client.city) + "</span>" +
+        '<h3 style="margin-top:14px">' + escapeHtml(client.name) + "</h3>" +
+        '<p class="muted">' + escapeHtml(client.timings) + "<br>" + escapeHtml(client.location) + "</p>" +
+        '<button class="btn" data-action="open-chat" data-id="' + client.id + '">Test this chatbot</button>' +
+      "</article>"
+    );
+  }).join("");
+  return (
+    '<main class="page">' +
+      '<div class="page-head"><div><h1>Demo Page</h1>' +
+      "<p>These are sample businesses. Open any of them and test the real chatbot: " +
+      "ask a price, ask the timings, book an appointment.</p></div></div>" +
+      '<section class="grid grid-3">' + cards + "</section>" +
+    "</main>"
+  );
+}
+
+// Ek hi Login / Sign Up page: Admin login kare to Admin Dashboard,
+// Client login kare to us ka apna dashboard khulta hai.
+function renderLogin() {
+  return (
+    '<main class="page"><section class="card" style="max-width:520px;margin:36px auto">' +
+      '<h1 style="font-size:30px;margin:0 0 8px">Login / Sign Up</h1>' +
+      '<p class="muted">One login for everyone: sign in as Admin to open the Admin Dashboard, ' +
+      "or as a client to open your own dashboard.</p>" +
+      '<form id="loginForm" class="form-grid">' +
+        '<div class="full">' + field("Email", "email", "you@business.com", true, "email") + "</div>" +
+        '<div class="full">' + field("Password", "password", "Your password", true, "password") + "</div>" +
+        '<div class="full"><button class="btn" type="submit" style="width:100%">Login</button></div>' +
+      "</form>" +
+      '<p class="muted small" style="margin-top:16px">New business? To sign up, first request a free audit. ' +
+      "We will set up your workspace and send you your login.</p>" +
+      '<button class="btn ghost" data-action="go" data-view="public">Request a free audit</button>' +
     "</section></main>"
   );
 }
 
 // Client Admin page khole to ye paigham dikhao.
 function renderNoAccess() {
-  return '<main class="page"><section class="card"><h3>Ye page sirf Admin ke liye hai</h3>' +
-    '<p class="muted">Aap apne Client Dashboard mein apna data dekh sakte hain.</p>' +
-    '<button class="btn" data-action="go" data-view="client">Mera dashboard kholo</button></section></main>';
+  return '<main class="page"><section class="card"><h3>This page is for Admin only</h3>' +
+    '<p class="muted">You can view your own data in your Client Dashboard.</p>' +
+    '<button class="btn" data-action="go" data-view="client">Open my dashboard</button></section></main>';
 }
 
 /* ---------------- 7. Admin Dashboard (our dashboard) ---------------- */
@@ -1625,18 +1750,18 @@ function renderAdmin() {
   return (
     '<main class="page">' +
       '<div class="page-head"><div><h1>Admin Dashboard</h1>' +
-      "<p>Hamara control room — saare clients, unke leads aur appointments ek jagah.</p></div>" +
+      "<p>Our control room — all clients, their leads and appointments in one place.</p></div>" +
       '<button class="btn ghost" data-action="reset-demo">Reset demo data</button></div>' +
 
       '<section class="grid grid-4">' +
         statCard("Total Clients", state.clients.length, activeClients + " active") +
         statCard("Total Leads", totalLeads(), "All businesses") +
         statCard("Appointments", totalAppointments(), "Booked through chat") +
-        statCard("Monthly Revenue", "$" + monthlyRevenue, "Active plans se andaza") +
+        statCard("Monthly Revenue", "$" + monthlyRevenue, "Estimate from active plans") +
       "</section>" +
 
       '<section class="card" style="margin-top:18px"><h3>Add a new client</h3>' +
-      '<p class="muted">Form bharein, system template copy karke naya workspace, dashboard aur chatbot bana dega.</p>' +
+      '<p class="muted">Complete the form and the system copies the template to create a new workspace, dashboard and chatbot.</p>' +
       '<form id="addClientForm" class="form-grid">' +
         field("Business name", "name", "Example: BrightSmile Dental", true) +
         selectField("Business type", "type", ["Dental Clinic", "Aesthetic Clinic", "Salon", "Restaurant", "Real Estate", "Other"]) +
@@ -1655,7 +1780,7 @@ function renderAdmin() {
       renderAiSettings() +
 
       '<section class="card" style="margin-top:18px"><div class="page-head" style="margin:0"><div><h3>All clients</h3></div>' +
-      '<form id="adminSearchForm" style="display:flex;gap:8px"><input name="search" placeholder="Client search karo" value="' +
+      '<form id="adminSearchForm" style="display:flex;gap:8px"><input name="search" placeholder="Search clients" value="' +
         escapeHtml(state.adminSearch || "") + '"><button class="btn ghost" type="submit">Search</button></form></div>' +
       '<div style="overflow-x:auto"><table><thead><tr><th>Business</th><th>Plan</th><th>Status</th><th>Leads</th><th>Appointments</th><th>Actions</th></tr></thead>' +
       "<tbody>" + rows + "</tbody></table></div></section>" +
@@ -1675,20 +1800,20 @@ function renderAutomation() {
   if (setup) {
     success =
       '<div style="margin-top:18px;padding:16px;border:1px solid rgba(45,212,191,.4);border-radius:14px;background:rgba(45,212,191,.07)">' +
-        "<h3 style=\"margin:0 0 8px\">Payment mil gayi, " + escapeHtml(setup.business) + " tayyar hai</h3>" +
-        '<p class="muted">Workspace ban gaya, plan Active hai, aur client ko bhejne wali email tayyar hai.</p>' +
+        "<h3 style=\"margin:0 0 8px\">Payment received — " + escapeHtml(setup.business) + " is ready</h3>" +
+        '<p class="muted">The workspace is created, the plan is Active, and the welcome email for the client is ready.</p>' +
         '<p><strong>Chat link:</strong> ' + escapeHtml(setup.chatLink) + "<br>" +
         "<strong>Booking link:</strong> " + escapeHtml(setup.bookingLink) + "</p>" +
-        '<label>Website par lagane wala code</label>' +
+        '<label>Code to add to the website</label>' +
         '<textarea rows="3" readonly>' + escapeHtml(setup.embedCode) + "</textarea>" +
-        '<label style="margin-top:12px">Client ko email</label>' +
+        '<label style="margin-top:12px">Email to the client</label>' +
         '<textarea rows="9" readonly>' + escapeHtml(setup.emailText) + "</textarea>" +
         '<div class="row-actions" style="margin-top:12px">' +
           '<a class="btn" href="mailto:' + escapeHtml(setup.email) +
             "?subject=" + encodeURIComponent("Your Greetease is ready") +
-            "&body=" + encodeURIComponent(setup.emailText) + '">Email bhejo</a>' +
-          '<button class="btn ghost" data-action="copy-setup-email">Email copy karo</button>' +
-          '<button class="btn ghost" data-action="open-client" data-id="' + escapeHtml(setup.clientId) + '">Client dashboard kholo</button>' +
+            "&body=" + encodeURIComponent(setup.emailText) + '">Send email</a>' +
+          '<button class="btn ghost" data-action="copy-setup-email">Copy email</button>' +
+          '<button class="btn ghost" data-action="open-client" data-id="' + escapeHtml(setup.clientId) + '">Open client dashboard</button>' +
         "</div>" +
       "</div>";
   }
@@ -1696,9 +1821,9 @@ function renderAutomation() {
   return (
     '<section class="card" style="margin-top:18px">' +
       "<h3>Payment Automation</h3>" +
-      '<p class="muted">Live mein Paddle payment aate hi ye sab khud hoga: ' +
-      "workspace template se banega, chat link, booking link aur website code tayyar hoga, " +
-      "aur client ko email chali jayegi. Demo ke liye yahan payment ka namuna chala kar dekho.</p>" +
+      '<p class="muted">In the live version, all of this happens automatically when a Paddle payment arrives: ' +
+      "the workspace is created from the template, the chat link, booking link and website code are prepared, " +
+      "and the email is sent to the client. Run a sample payment here to see the demo.</p>" +
       '<form id="paymentAutoForm" class="form-grid">' +
         field("Business name", "business", "BrightSmile Dental", true) +
         field("Owner email", "email", "owner@business.com", true, "email") +
@@ -1707,7 +1832,7 @@ function renderAutomation() {
         selectField("Plan", "plan", ["Starter", "Growth", "Premium"]) +
         '<div><label>Payment</label><input value="Paid" readonly></div>' +
         '<div class="full"><button class="btn" type="submit" style="width:100%">' +
-        "Payment aya — auto setup karo</button></div>" +
+        "Payment received — run auto setup</button></div>" +
       "</form>" + success +
     "</section>"
   );
@@ -1744,20 +1869,20 @@ function renderAiSettings() {
 
   return (
     '<section class="card" style="margin-top:18px">' +
-      "<h3>AI Models — fallback tartib</h3>" +
-      '<p class="muted">Pehle Gemini, limit ya masla ho to Grok, phir DeepSeek. ' +
-      "Teeno band hon to chatbot rules wale jawab par chala jata hai, band nahi hota.</p>" +
+      "<h3>AI Models — fallback order</h3>" +
+      '<p class="muted">Gemini first; if it hits a limit or fails, Grok; then DeepSeek. ' +
+      "If all three are unavailable, the chatbot falls back to rule-based replies instead of stopping.</p>" +
       rows +
-      '<p class="muted small" style="margin-top:12px">AI abhi ' +
+      '<p class="muted small" style="margin-top:12px">AI is currently ' +
         (ai.enabled ? "<strong>ON</strong>" : "<strong>OFF</strong>") +
-        " hai. Live karte waqt har model ka server endpoint yahan jodeinge. " +
-        "API keys browser mein kabhi nahi dalni, woh server par rahengi.</p>" +
+        ". When going live, connect each model's server endpoint here. " +
+        "API keys must never be placed in the browser; they stay on the server.</p>" +
       '<form id="aiSettingsForm" class="form-grid" style="margin-top:8px">' +
-        '<div>' + selectField("AI jawab", "enabled", ["Off", "On"]) + "</div>" +
+        '<div>' + selectField("AI replies", "enabled", ["Off", "On"]) + "</div>" +
         ai.providers.map(function (provider, index) {
           return '<div><label>' + escapeHtml(provider.name) + ' endpoint</label>' +
             '<input name="endpoint' + index + '" value="' + escapeHtml(provider.endpoint || "") +
-            '" placeholder="Server endpoint, live par"></div>';
+            '" placeholder="Server endpoint (live)"></div>';
         }).join("") +
         '<div class="full"><button class="btn" type="submit">Save AI settings</button></div>' +
       "</form>" +
@@ -1800,11 +1925,11 @@ function renderClientDashboard() {
     return "<tr><td><strong>" + escapeHtml(lead.name) + '</strong><br><span class="muted small">' + escapeHtml(lead.phone) +
       "</span></td><td>" + escapeHtml(lead.service) + "</td><td>" + escapeHtml(lead.source) +
       "</td><td>" + badge(lead.status) + "</td><td>" + escapeHtml(lead.date) + "</td></tr>";
-  }).join("") : emptyRow("Abhi koi lead nahi. Chatbot test karke pehli lead banayein.");
+  }).join("") : emptyRow("No leads yet. Test the chatbot to create your first lead.");
 
   var appointmentRows = client.appointments.length ? client.appointments.map(function (item, index) {
     var reminder = whatsappLink(item.phone,
-      "Assalamualaikum " + item.name + ", reminder: your " + item.service +
+      "Hello " + item.name + ", reminder: your " + item.service +
       " appointment at " + client.name + " is on " + item.date + " at " + item.time + ".");
     return "<tr><td><strong>" + escapeHtml(item.name) + '</strong><br><span class="muted small">' + escapeHtml(item.phone) +
       "</span></td><td>" + escapeHtml(item.service) + "</td><td>" + escapeHtml(item.date) + "<br>" + escapeHtml(item.time) +
@@ -1813,7 +1938,7 @@ function renderClientDashboard() {
       '<a class="btn small-btn whatsapp" target="_blank" rel="noopener" href="' + reminder + '">WhatsApp reminder</a>' +
       '<a class="btn small-btn ghost" target="_blank" rel="noopener" href="' + googleCalendarLink(client, item) + '">Google Calendar</a>' +
       "</div></td></tr>";
-  }).join("") : emptyRow("Abhi koi appointment nahi.");
+  }).join("") : emptyRow("No appointments yet.");
 
   var serviceRows = client.services.map(function (service, index) {
     return "<tr><td><strong>" + escapeHtml(service.name) + "</strong></td><td>" + escapeHtml(service.price) +
@@ -1830,16 +1955,16 @@ function renderClientDashboard() {
     return '<div style="padding:12px 0;border-bottom:1px solid #eef2f7"><strong>' + escapeHtml(item.customer) +
       '</strong> <span class="badge">' + escapeHtml(item.channel) + '</span><br><span class="muted">Customer:</span> ' +
       escapeHtml(item.message) + '<br><span class="muted">Bot:</span> ' + escapeHtml(item.reply) + "</div>";
-  }).join("") : '<p class="muted">Abhi koi conversation nahi.</p>';
+  }).join("") : '<p class="muted">No conversations yet.</p>';
 
   var notifications = client.notifications.length ? client.notifications.slice().reverse().map(function (note) {
     return '<p style="margin:0 0 10px">• ' + escapeHtml(note) + "</p>";
-  }).join("") : '<p class="muted">Koi notification nahi.</p>';
+  }).join("") : '<p class="muted">No notifications.</p>';
 
   return (
     '<main class="page">' +
       '<div class="page-head"><div><h1>' + escapeHtml(client.name) + "</h1>" +
-      "<p>Client Dashboard — sirf is business ka data.</p></div>" +
+      "<p>Client Dashboard — only this business's data.</p></div>" +
       (session && session.role === "admin"
         ? '<div style="min-width:260px"><label>Switch client</label><select id="clientSwitch">' + clientOptions + "</select></div>"
         : "") + "</div>" +
@@ -1852,7 +1977,7 @@ function renderClientDashboard() {
       "</section>" +
 
       '<section class="grid grid-2" style="margin-top:18px">' +
-        '<article class="card"><h3>Kul report</h3>' + analyticsBars(client) + "</article>" +
+        '<article class="card"><h3>Summary report</h3>' + analyticsBars(client) + "</article>" +
         '<article class="card"><h3>Activity</h3>' +
           (client.activity || []).slice(0, 8).map(function (item) {
             return '<p style="margin:0 0 9px">• ' + escapeHtml(item) + "</p>";
@@ -1861,7 +1986,7 @@ function renderClientDashboard() {
       "</section>" +
 
       '<section class="card" style="margin-top:18px"><div class="page-head" style="margin:0"><div><h3>Leads</h3>' +
-      '<p class="muted">CSV download karke Google Sheets mein khol sakte hain.</p></div>' +
+      '<p class="muted">Download the CSV and open it in Google Sheets.</p></div>' +
       '<button class="btn ghost" data-action="export-leads">Export leads CSV</button></div>' +
       '<div style="overflow-x:auto;margin-top:14px"><table><thead><tr><th>Customer</th><th>Service</th><th>Source</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
       leadRows + "</tbody></table></div></section>" +
@@ -1895,7 +2020,7 @@ function renderClientDashboard() {
         "</article>" +
       "</section>" +
 
-      '<section class="card" style="margin-top:18px"><h3>FAQs — chatbot inhi jawabon se seekhta hai</h3>' +
+      '<section class="card" style="margin-top:18px"><h3>FAQs — the chatbot answers from these</h3>' +
       "<table><tbody>" + faqRows + "</tbody></table>" +
       '<form id="addFaqForm" class="form-grid" style="margin-top:16px">' +
         field("Question", "q", "Do you accept new patients?", true) +
@@ -1904,25 +2029,25 @@ function renderClientDashboard() {
       "</form></section>" +
 
       '<section class="grid grid-2" style="margin-top:18px">' +
-        '<article class="card"><h3>Website par chatbot lagao</h3>' +
-          '<p class="muted">Ye code client ki website mein lagane se chat bubble aa jayega. Live hosting par yehi code kaam karega.</p>' +
+        '<article class="card"><h3>Add the chatbot to your website</h3>' +
+          '<p class="muted">Adding this code to the client website shows the chat bubble. The same code works on live hosting.</p>' +
           '<textarea id="embedCode" rows="4" readonly>' + escapeHtml(embedCode(client)) + "</textarea>" +
           '<div class="row-actions" style="margin-top:12px">' +
             '<button class="btn ghost" data-action="copy-embed">Copy embed code</button>' +
             '<button class="btn ghost" data-action="copy-booking-link">Copy booking link</button>' +
-            '<button class="btn ghost" data-action="go" data-view="guide">Code kahan lagana hai?</button>' +
+            '<button class="btn ghost" data-action="go" data-view="guide">Where do I add the code?</button>' +
           "</div>" +
           '<p class="muted small">Booking link: <strong>#book/' + client.id + "</strong></p>" +
         "</article>" +
-        '<article class="card"><h3>FAQs ek saath add karo</h3>' +
-          '<p class="muted">Har line mein is tarah likho: Sawal | Jawab</p>' +
+        '<article class="card"><h3>Add FAQs in bulk</h3>' +
+          '<p class="muted">Write one per line, like this: Question | Answer</p>' +
           '<form id="importFaqForm"><textarea name="lines" rows="5" placeholder="Do you accept new patients? | Yes, we do."></textarea>' +
           '<button class="btn" type="submit" style="margin-top:12px">Import FAQs</button></form>' +
           '<hr style="border:0;border-top:1px solid rgba(100,116,139,.2);margin:20px 0">' +
           "<h3>Backup</h3>" +
-          '<p class="muted">Poora workspace JSON file mein download karo, ya purana backup wapas lao.</p>' +
+          '<p class="muted">Download the full workspace as a JSON file, or restore an earlier backup.</p>' +
           '<div class="row-actions"><button class="btn ghost" data-action="export-backup">Download backup</button></div>' +
-          '<form id="importBackupForm" style="margin-top:12px"><textarea name="json" rows="3" placeholder="Backup JSON yahan paste karo"></textarea>' +
+          '<form id="importBackupForm" style="margin-top:12px"><textarea name="json" rows="3" placeholder="Paste backup JSON here"></textarea>' +
           '<button class="btn ghost" type="submit" style="margin-top:10px">Restore backup</button></form>' +
         "</article>" +
       "</section>" +
@@ -1930,7 +2055,7 @@ function renderClientDashboard() {
       '<section class="grid grid-2" style="margin-top:18px">' +
         '<article class="card"><h3>Conversation history</h3>' + conversations + "</article>" +
         '<article class="card"><h3>Notifications</h3>' + notifications +
-        '<p class="muted small">Version 1 mein notification yahin dikhti hai. Version 2 mein yehi email aur WhatsApp par jayegi.</p></article>' +
+        '<p class="muted small">In Version 1, notifications appear here. In Version 2, they will also go by email and WhatsApp.</p></article>' +
       "</section>" +
     "</main>"
   );
@@ -2022,12 +2147,12 @@ function renderChat() {
   }).join("");
 
   var whatsapp = whatsappLink(client.phone,
-    "Assalamualaikum, I want to book an appointment at " + client.name + ".");
+    "Hello, I want to book an appointment at " + client.name + ".");
 
   return (
     '<main class="page">' +
       '<div class="page-head"><div><h1>Test Chatbot</h1>' +
-      "<p>Customer ko chatbot aisa dikhega. Sawal pooch kar test karein.</p></div>" +
+      "<p>This is how customers see the chatbot. Ask a question to test it.</p></div>" +
       '<div class="row-actions">' +
         '<button class="btn ' + (state.chatLanguage === "en" ? "" : "ghost") + '" data-action="language" data-lang="en">English</button>' +
         '<button class="btn ' + (state.chatLanguage === "ur" ? "" : "ghost") + '" data-action="language" data-lang="ur">Roman Urdu</button>' +
@@ -2049,11 +2174,11 @@ function renderChat() {
           '<div id="chatBox" class="chat-box">' + messages + "</div>" +
           '<form id="chatForm" class="chat-form"><input name="message" placeholder="Type your question..." autocomplete="off" required>' +
           '<button class="btn" type="submit">Send</button></form>' +
-          '<p class="muted small">Version 1 ka bot services aur FAQs se jawab deta hai. Version 2 mein yehi bot AI model se jud jayega.</p>' +
+          '<p class="muted small">The Version 1 bot answers from your services and FAQs. In Version 2, it connects to an AI model.</p>' +
         "</article>" +
 
         '<aside class="card"><h3>Book an appointment</h3>' +
-          '<p class="muted">Ye form bharte hi appointment aur lead Client Dashboard mein save ho jayegi.</p>' +
+          '<p class="muted">Submitting this form saves the appointment and lead in the Client Dashboard.</p>' +
           '<form id="bookingForm" class="form-grid">' +
             field("Your name", "name", "Full name", true) +
             field("Phone / WhatsApp", "phone", "+44 ...", true) +
@@ -2196,14 +2321,14 @@ function bindEvents() {
       status: "New"
     });
     saveState(); render();
-    showToast("Shukriya! Audit request mil gayi, hum jald rabta karenge.");
+    showToast("Thank you! Your audit request has been received; we will be in touch soon.");
   });
   bindForm("loginForm", function (form) {
     if (tryLogin(form.get("email"), form.get("password"))) {
       state.view = session.role === "admin" ? "admin" : "client";
-      showToast("Khush aamdeed, " + session.name + ".");
+      showToast("Welcome, " + session.name + ".");
     } else {
-      showToast("Email ya password ghalat hai.");
+      showToast("Incorrect email or password.");
     }
     saveState(); render();
   });
@@ -2227,7 +2352,7 @@ function bindEvents() {
     state.theme = themeSwitch.value;
     state.themeChosen = true;
     saveState(); render();
-    showToast("Design badal gaya: " + themeSwitch.value);
+    showToast("Design changed: " + themeSwitch.value);
   });
 
   var clientSwitch = document.getElementById("clientSwitch");
@@ -2258,7 +2383,7 @@ function bindForm(id, handler) {
 function handleAction(action, data) {
   var adminOnly = ["delete-client", "toggle-client", "reset-demo"];
   if (adminOnly.includes(action) && (!session || session.role !== "admin")) {
-    showToast("Ye kaam sirf Admin kar sakta hai.");
+    showToast("Only Admin can do this.");
     return;
   }
   if (action === "go") {
@@ -2268,9 +2393,10 @@ function handleAction(action, data) {
     session = null;
     bookingDraft = null;
     chatMessages = [];
+    clearPortalRoute();
     saveSession();
     state.view = "public";
-    showToast("Logout ho gaya.");
+    showToast("You have been logged out.");
   }
   if (action === "demo-admin") {
     tryLogin("admin@greetease.com", "admin123");
@@ -2297,24 +2423,24 @@ function handleAction(action, data) {
   if (action === "toggle-client") {
     var client = getClient(data.id);
     client.status = client.status === "Active" ? "Paused" : "Active";
-    showToast(client.name + " ab " + client.status + " hai.");
+    showToast(client.name + " is now " + client.status + ".");
   }
   if (action === "delete-client") {
     if (state.clients.length === 1) {
-      showToast("Aakhri client delete nahi ho sakta.");
+      showToast("The last client cannot be deleted.");
       return;
     }
     state.clients = state.clients.filter(function (client) { return client.id !== data.id; });
     state.selectedClientId = state.clients[0].id;
-    showToast("Client delete ho gaya.");
+    showToast("Client deleted.");
   }
   if (action === "delete-service") {
     selectedClient().services.splice(Number(data.index), 1);
-    showToast("Service delete ho gayi.");
+    showToast("Service deleted.");
   }
   if (action === "delete-faq") {
     selectedClient().faqs.splice(Number(data.index), 1);
-    showToast("FAQ delete ho gaya.");
+    showToast("FAQ deleted.");
   }
   if (action === "lead-status") {
     var lead = selectedClient().leads[Number(data.index)];
@@ -2326,20 +2452,20 @@ function handleAction(action, data) {
     var cancelled = selectedClient().appointments[Number(data.index)];
     cancelled.status = "Cancelled";
     logActivity(selectedClient(), "Appointment cancel: " + cancelled.name);
-    showToast("Appointment cancel ho gayi.");
+    showToast("Appointment cancelled.");
   }
   if (action === "confirm-appointment") {
     selectedClient().appointments[Number(data.index)].status = "Confirmed";
-    showToast("Appointment confirm ho gayi.");
+    showToast("Appointment confirmed.");
   }
   if (action === "copy-setup-email" && state.lastSetup) {
-    copyText(state.lastSetup.emailText, "Email copy ho gayi.");
+    copyText(state.lastSetup.emailText, "Email copied.");
   }
   if (action === "export-leads") exportLeads();
   if (action === "export-backup") exportBackup();
-  if (action === "copy-embed") copyText(embedCode(selectedClient()), "Embed code copy ho gaya.");
+  if (action === "copy-embed") copyText(embedCode(selectedClient()), "Embed code copied.");
   if (action === "copy-booking-link") {
-    copyText(window.location.href.split("#")[0] + "#book/" + selectedClient().id, "Booking link copy ho gaya.");
+    copyText(window.location.href.split("#")[0] + "#book/" + selectedClient().id, "Booking link copied.");
   }
   if (action === "copy-link") copyChatbotLink();
   if (action === "reset-demo") { resetDemo(); return; }
@@ -2365,7 +2491,7 @@ function saveAiSettings(form) {
     provider.enabled = true;
   });
   saveState(); render();
-  showToast("AI settings save ho gayi.");
+  showToast("AI settings saved.");
 }
 
 /*
@@ -2390,7 +2516,7 @@ function autoSetupClient(form) {
     color: "#0f766e"
   });
   client.status = "Active";
-  logActivity(client, "Payment mil gayi, workspace khud ban gaya");
+  logActivity(client, "Payment received; workspace created automatically");
   state.clients.unshift(client);
   state.selectedClientId = client.id;
 
@@ -2400,18 +2526,18 @@ function autoSetupClient(form) {
   var code = embedCode(client);
 
   var emailText =
-    "Assalamualaikum,\n\n" +
-    "Payment mil gayi hai aur aapka Greetease tayyar hai.\n\n" +
-    "1. Apna chatbot yahan test karein:\n" + chatLink + "\n\n" +
-    "2. Booking link apne customers ko bhejein:\n" + bookingLink + "\n\n" +
-    "3. Website par chat bubble lagane ke liye ye ek line code apni website mein dal dein:\n" +
+    "Hello,\n\n" +
+    "Your payment has been received and your Greetease is ready.\n\n" +
+    "1. Test your chatbot here:\n" + chatLink + "\n\n" +
+    "2. Share your booking link with your customers:\n" + bookingLink + "\n\n" +
+    "3. To add the chat bubble to your website, add this one line of code:\n" +
     code + "\n\n" +
-    "Code kahan lagana hai, iski guide dashboard mein \"Code kahan lagana hai?\" " +
-    "wale button par hai. WordPress, Wix, Shopify sab ka tareeqa likha hai.\n\n" +
-    "4. Apne dashboard mein services, prices aur timings theek kar lein. " +
-    "Login isi email par hoga.\n\n" +
-    "Koi masla ho to isi email par jawab dein, hum madad karenge.\n\n" +
-    "Shukriya,\nGreetease team";
+    "The guide in your dashboard, \"Where do I add the code?\", " +
+    "explains the steps for WordPress, Wix, Shopify and more.\n\n" +
+    "4. Update your services, prices and timings in your dashboard. " +
+    "You will log in with this email address.\n\n" +
+    "If anything goes wrong, reply to this email and we will help.\n\n" +
+    "Thank you,\nThe Greetease team";
 
   state.lastSetup = {
     clientId: client.id,
@@ -2424,7 +2550,7 @@ function autoSetupClient(form) {
   };
 
   saveState(); render();
-  showToast(business + " ka setup khud ban gaya, email tayyar hai.");
+  showToast("Setup created automatically for " + business + "; email is ready.");
 }
 
 // Admin form se naya client template ki copy bana kar add karo.
@@ -2449,7 +2575,7 @@ function addClient(form) {
   state.view = "client";
   saveState();
   render();
-  showToast(client.name + " ka workspace ban gaya.");
+  showToast("Workspace created for " + client.name + ".");
 }
 
 // Client ki nayi service add karo.
@@ -2460,14 +2586,14 @@ function addService(form) {
     duration: form.get("duration") || "60 min"
   });
   saveState(); render();
-  showToast("Service add ho gayi.");
+  showToast("Service added.");
 }
 
 // Client ka naya sawal-jawab add karo.
 function addFaq(form) {
   selectedClient().faqs.push({ q: form.get("q"), a: form.get("a") });
   saveState(); render();
-  showToast("FAQ add ho gaya. Chatbot ab ye jawab de sakta hai.");
+  showToast("FAQ added. The chatbot can now use this answer.");
 }
 
 // Business ki settings save karo.
@@ -2479,11 +2605,11 @@ function saveSettings(form) {
   client.location = form.get("location");
   var paymentLink = String(form.get("paymentLink") || "").trim();
   client.paymentLink = paymentLink.startsWith("https://") ? paymentLink : "";
-  if (paymentLink && !client.paymentLink) showToast("Payment link sirf https:// wala qabool hai.");
+  if (paymentLink && !client.paymentLink) showToast("Only https:// payment links are accepted.");
   var color = String(form.get("color") || "");
   if (/^#[0-9a-fA-F]{6}$/.test(color)) client.color = color;
   saveState(); render();
-  showToast("Settings save ho gayi.");
+  showToast("Settings saved.");
 }
 
 // Chat form se paigham chatbot ko bhejo.
@@ -2570,7 +2696,7 @@ function continueBooking(client, answer) {
       date: draft.date, time: draft.time, status: "Pending"
     });
     saveLead(client, draft.name, draft.phone, draft.service, "Chat Booking");
-    logActivity(client, "Chat se appointment: " + draft.name + " — " + draft.service);
+    logActivity(client, "Appointment from chat: " + draft.name + " — " + draft.service);
     var done = urdu
       ? "Ho gaya " + draft.name + "! " + draft.service + " ki appointment " + draft.date +
         " ko " + draft.time + " par save ho gayi hai. Team jald confirm karegi."
@@ -2630,7 +2756,7 @@ function askBot(question) {
     chatMessages.pop(); // customer paigham finishBotReply dobara dalega
     if (result) {
       finishBotReply(client, question, result.answer);
-      logActivity(client, "AI jawab " + result.provider + " se aaya");
+      logActivity(client, "AI reply from " + result.provider);
     } else {
       // Teeno models band. Rules wala jawab, system chalta rahega.
       finishBotReply(client, question, botReply(client, question));
@@ -2678,7 +2804,7 @@ function bookAppointment(form) {
 
   client.appointments.unshift(appointment);
   saveLead(client, appointment.name, appointment.phone, appointment.service, "Chatbot Booking");
-  logActivity(client, "Form se appointment: " + appointment.name + " — " + appointment.service);
+  logActivity(client, "Appointment from form: " + appointment.name + " — " + appointment.service);
   client.notifications.unshift(
     "New appointment: " + appointment.name + " — " + appointment.service +
     " on " + appointment.date + " at " + appointment.time + "."
@@ -2695,7 +2821,7 @@ function bookAppointment(form) {
 
   saveState();
   render();
-  showToast("Appointment save ho gayi. Client Dashboard mein dekhein.");
+  showToast("Appointment saved. See it in the Client Dashboard.");
 }
 
 // Leads ko CSV file mein download karo, Google Sheets ke liye.
@@ -2717,7 +2843,7 @@ function exportLeads() {
   link.download = client.id + "-leads.csv";
   link.click();
   URL.revokeObjectURL(link.href);
-  showToast("Leads CSV download ho gayi.");
+  showToast("Leads CSV downloaded.");
 }
 
 // Ek saath likhe hue sawal-jawab add karo.
@@ -2728,9 +2854,9 @@ function importFaqs(form) {
     var parts = line.split("|");
     client.faqs.push({ q: parts[0].trim(), a: parts.slice(1).join("|").trim() });
   });
-  logActivity(client, lines.length + " FAQs import hue");
+  logActivity(client, lines.length + " FAQs imported");
   saveState(); render();
-  showToast(lines.length + " FAQs add ho gaye.");
+  showToast(lines.length + " FAQs added.");
 }
 
 // Client ka poora workspace JSON file mein download karo.
@@ -2741,7 +2867,7 @@ function exportBackup() {
   link.download = client.id + "-backup.json";
   link.click();
   URL.revokeObjectURL(link.href);
-  showToast("Backup download ho gaya.");
+  showToast("Backup downloaded.");
 }
 
 // Purana backup wapas lao.
@@ -2758,9 +2884,9 @@ function importBackup(form) {
     else state.clients.unshift(client);
     state.selectedClientId = client.id;
     saveState(); render();
-    showToast("Backup restore ho gaya: " + client.name);
+    showToast("Backup restored: " + client.name);
   } catch (error) {
-    showToast("Backup samajh nahi aaya. Sahi JSON paste karo.");
+    showToast("That backup could not be read. Please paste valid JSON.");
   }
 }
 
@@ -2773,7 +2899,7 @@ function copyText(text, message) {
 // Client ka chat link copy karo.
 function copyChatbotLink() {
   var base = typeof window !== "undefined" ? window.location.href.split("#")[0] : "";
-  copyText(base + "#chat/" + selectedClient().id, "Chatbot link copy ho gaya.");
+  copyText(base + "#chat/" + selectedClient().id, "Chatbot link copied.");
 }
 
 
