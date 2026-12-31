@@ -559,6 +559,123 @@ body.theme-editorial .footer-bottom { border-top-color: rgba(246,241,231,.22); }
   .site-footer { padding: 26px 20px 18px; }
 }
 
+/* ============================================================
+   Mobile responsive — phone par saaf aur compact
+   Screenshot dekh kar theek kiya gaya: upar wali patti chhoti,
+   menu 2x2 grid mein, cards compact, button poori chauraai.
+   ============================================================ */
+@media (max-width: 760px) {
+  body { font-size: 14px; }
+
+  /* Upar wali patti: logo upar, login + design ek line, menu neeche */
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      "logo logo logo"
+      "nav nav nav";
+    gap: 10px;
+    padding: 14px;
+    margin: 8px 10px 0;
+    top: 8px;
+    border-radius: 20px;
+  }
+  .topbar .logo { grid-area: logo; font-size: 19px; }
+  .logo-mark { width: 36px; height: 36px; border-radius: 11px; }
+  .logo small { font-size: 9px; letter-spacing: .09em; }
+
+  /* Login aur design selector logo wali line ke right par */
+  .topbar > .btn { position: absolute; top: 14px; right: 132px; padding: 8px 14px; }
+  .topbar > select { position: absolute; top: 14px; right: 14px; padding: 8px 10px !important; font-size: 13px; }
+  .topbar { position: sticky; }
+
+  /* Menu: 2 column grid, har button barabar */
+  .nav {
+    grid-area: nav;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    width: 100%;
+    padding: 4px;
+    border-radius: 16px;
+    overflow: visible;
+  }
+  .nav button {
+    padding: 10px 6px;
+    font-size: 13px;
+    border-radius: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Page aur cards compact */
+  .page { padding: 16px 12px 48px; }
+  .card { padding: 18px; border-radius: 18px; }
+  .grid { gap: 12px; }
+  .card h3 { font-size: 17px; }
+  .business-card .btn { width: 100%; padding: 13px; font-size: 15px; }
+  .tag { font-size: 11px; padding: 5px 10px; }
+
+  /* Hero phone par */
+  .hero { padding: 26px 20px; border-radius: 22px; gap: 22px; }
+  .hero h1 { font-size: 30px; }
+  .hero p { font-size: 15px; }
+  .hero-actions .btn { flex: 1; text-align: center; }
+  .hero-preview { padding: 16px; border-radius: 18px; }
+
+  /* Headings aur stats */
+  .page-head h1 { font-size: 24px; }
+  .stat .num, .stat-num { font-size: 26px; }
+
+  /* Forms aur tables */
+  .form-grid { grid-template-columns: 1fr !important; }
+  input, select, textarea { font-size: 16px; } /* iPhone zoom roke */
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .row-actions { flex-wrap: wrap; }
+  .row-actions .btn { flex: 1; text-align: center; }
+
+  /* Chat phone par */
+  .chat-layout, .chat-grid { grid-template-columns: 1fr !important; }
+  .chat-box { border-radius: 18px; }
+  .msg { max-width: 88%; }
+
+  /* Footer compact */
+  .site-footer { margin-top: 28px; padding: 22px 18px 16px; border-radius: 18px; }
+  .footer-grid { gap: 18px; }
+  .footer-bottom { font-size: 12px; }
+}
+
+@media (max-width: 420px) {
+  .topbar .logo { font-size: 17px; }
+  .logo small { display: none; } /* chhoti screen par tagline chhupa do */
+  .topbar > .btn { right: 118px; padding: 7px 11px; font-size: 13px; }
+  .topbar > select { font-size: 12px; padding: 7px 8px !important; }
+  .nav button { font-size: 12px; padding: 9px 4px; }
+  .hero h1 { font-size: 27px; }
+  .card { padding: 16px; }
+}
+
+/* Top actions: login + design selector ek saath */
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.top-actions select {
+  width: auto; border-radius: 999px; padding: 8px 12px;
+  border: 1px solid rgba(100,116,139,.35); background: transparent; color: inherit;
+}
+@media (max-width: 760px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "logo actions" "nav nav";
+  }
+  .top-actions { grid-area: actions; }
+  .topbar > .btn, .topbar > select { position: static; }
+  .top-actions .btn { padding: 8px 14px; }
+  .top-actions select { padding: 8px 10px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .top-actions .btn { padding: 7px 11px; font-size: 13px; }
+  .top-actions select { font-size: 12px; padding: 7px 8px; }
+}
+
 </style>
 </head>
 <body>
@@ -1214,14 +1331,15 @@ function renderTopBar() {
         navButton("client", "Client Dashboard") +
         navButton("chat", "Test Chatbot") +
       "</nav>" +
+      '<div class="top-actions">' +
       (session
-        ? '<button class="btn ghost small-btn" data-action="logout">Logout (' + escapeHtml(session.name) + ")</button>"
+        ? '<button class="btn ghost small-btn" data-action="logout">Logout</button>'
         : '<button class="btn small-btn" data-action="go" data-view="admin">Login</button>') +
-      '<select id="themeSwitch" aria-label="Design" style="width:auto;border-radius:999px;padding:8px 12px">' +
+      '<select id="themeSwitch" aria-label="Design">' +
         themeOption("glass", "Glass") +
         themeOption("midnight", "Midnight") +
         themeOption("editorial", "Editorial") +
-      "</select>" +
+      "</select></div>" +
     "</header>"
   );
 }
