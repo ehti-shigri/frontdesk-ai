@@ -6,7 +6,6 @@
   <title>Greetease — Greet Every Customer, With Ease</title>
   <meta name="description" content="Website and WhatsApp chatbots, appointment booking and lead capture for clinics, salons and local businesses.">
   <meta name="theme-color" content="#0f5c3e">
-  
   <style>
 /*
   FrontDesk AI — glass design
@@ -676,7 +675,7 @@ body.theme-editorial .footer-bottom { border-top-color: rgba(246,241,231,.22); }
   .top-actions select { font-size: 12px; padding: 7px 8px; }
 }
 
-</style>
+  </style>
 </head>
 <body>
   <!-- The whole app is drawn inside this one box by app.js -->
@@ -722,7 +721,7 @@ var FRONTDESK_CONFIG = {
   }
 };
 
-</script>
+  </script>
   <script>
 /*
   Greetease — Supabase data layer (Sprint 1)
@@ -820,8 +819,8 @@ function fdRequest(path, options) {
     if (response.status === 204) return null;
     return response.json().then(function (data) {
       if (!response.ok) {
-        var message = (data && (data.message || data.error_description || data.error)) ||
-          "Supabase request fail ho gayi.";
+        var message = (data && (data.message || data.msg || data.error_description || data.error)) ||
+          "Something went wrong. Please try again.";
         throw new Error(message);
       }
       return data;
@@ -1246,7 +1245,7 @@ function fdRefreshSession() {
   }
 */
 
-</script>
+  </script>
   <script>
 /*
   Greetease — demo data
@@ -1439,7 +1438,7 @@ function makeClientTemplate(form) {
   };
 }
 
-</script>
+  </script>
   <script>
 /*
   FrontDesk AI — Open Source AI Adapter
@@ -1593,7 +1592,7 @@ async function askWithFallback(providers, question, businessInfo, language) {
   return null;
 }
 
-</script>
+  </script>
   <script>
 /*
   Greetease — Version 2
@@ -3760,7 +3759,7 @@ if (typeof window !== "undefined" &&
   };
 }
 
-</script>
+  </script>
   <script>
     // PWA: phone par install aur offline khulne ke liye.
     // Ye sirf asal website (https) par chalta hai, file kholne par nahi.
