@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Booking for Salons — A Simple System That Works</title>
+<meta name="description" content="Salon customers already message on WhatsApp. Learn how to turn those chats into confirmed appointments with instant replies, easy booking and reminders.">
+<style>
+  /* Midnight theme: gehra background, halki safed text, ek teal rang */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #e8eef4; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(720px 520px at 10% -5%, rgba(45,212,191,.20), transparent 62%),
+      radial-gradient(680px 520px at 96% 6%, rgba(96,165,250,.18), transparent 62%),
+      linear-gradient(165deg, #0a1118 0%, #0d1620 55%, #0a1410 100%);
+    background-attachment: fixed; line-height: 1.65;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 20px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 34px; }
+  .logo { font-weight: 800; font-size: 20px; color: #e8eef4; text-decoration: none; }
+  .logo small { display: block; font-weight: 500; font-size: 12px; color: #93a5b5; }
+  .nav a { color: #b8c6d4; text-decoration: none; margin-left: 18px; font-size: 15px; }
+  .nav a:hover { color: #fff; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 14px; }
+  h2 { font-size: 24px; margin: 34px 0 10px; }
+  h3 { font-size: 19px; margin: 26px 0 8px; }
+  p, li { color: #dbe7f1; font-size: 17px; }
+  .muted { color: #93a5b5; }
+  a { color: #5eead4; }
+  .card {
+    background: rgba(19,29,40,.82); border: 1px solid rgba(255,255,255,.10);
+    border-radius: 18px; padding: 22px; box-shadow: 0 12px 30px rgba(0,0,0,.34);
+  }
+  .btn {
+    display: inline-block; background: #0f766e; color: #fff; border: 0; cursor: pointer;
+    padding: 13px 22px; border-radius: 12px; font-size: 16px; font-weight: 700; text-decoration: none;
+  }
+  .btn:hover { background: #115e59; }
+  .btn.ghost { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #e8eef4; }
+  .cta { margin-top: 40px; text-align: center; }
+  .cta .btn { margin: 6px; }
+  footer { margin-top: 54px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.10); color: #93a5b5; font-size: 14px; }
+  footer a { color: #b8c6d4; margin-right: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="logo" href="https://ehti-shigri.github.io/frontdesk-ai/">Greetease<small>Greet every customer, with ease</small></a>
+    <nav class="nav">
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/">Home</a>
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">Demo Page</a>
+      <a href="index.html">Blog</a>
+      <a href="../checkout.html">Pricing &amp; start</a>
+      <a href="https://ehti-shigri.github.io/frontdesk-ai/#login">Login / Sign Up</a>
+    </nav>
+  </header>
+  <main>
+    <p class="muted">For salons · Greetease Blog</p>
+    <h1>WhatsApp Booking for Salons: Turn Messages Into Appointments</h1>
+<p>Your customers are already on WhatsApp. They message to ask the price of balayage, whether you have a slot on Saturday, and where exactly the salon is. The question is not whether WhatsApp matters for your salon. The question is whether those messages turn into appointments, or quietly turn into nothing.</p>
+<p>Most salons lose bookings in the gap between the message and the reply. A stylist is mid-appointment, the front desk is busy, and the message sits unread for an hour. The customer, who was ready to book, messages the salon down the road instead. This guide shows a simple way to close that gap, without hiring anyone and without asking customers to download an app or fill a long form.</p>
+<h2>Why WhatsApp works so well for salons</h2>
+<p>Booking a salon visit is personal and quick. Customers want a price, a time, and a little reassurance, in that order. WhatsApp fits that mood perfectly. It is already on their phone, it feels like talking to a person, and they can send a photo of the hairstyle they want. A website form feels like paperwork. A phone call feels like an interruption. A message feels easy, and easy is what gets booked.</p>
+<p>WhatsApp also keeps the whole conversation in one place. The price you quoted, the time you agreed, the photo they sent, and the reminder you send later all live in the same thread. For a busy salon, that thread is a memory that never forgets.</p>
+<h2>Where salon bookings usually break</h2>
+<p>The first break is speed. A customer asking about Saturday slots is comparing salons right now. A reply that comes in the evening is often a reply to someone who has already booked elsewhere.</p>
+<p>The second break is repetition. Your team answers the same questions all day: prices, timings, location, whether you take walk-ins. Every repeated answer steals minutes from the customers who are physically in the salon, and it wears the team down.</p>
+<p>The third break is the booking itself. &quot;Can I come at 4?&quot; &quot;Which service?&quot; &quot;What name?&quot; &quot;Which day did we say?&quot; A booking spread across ten messages, with gaps in between, is a booking that can easily fall apart. And the fourth break is the no-show: no reminder, a forgotten appointment, an empty chair, and a stylist waiting.</p>
+<h2>A simple WhatsApp booking system, step by step</h2>
+<p>You do not need complicated software. You need four things working together.</p>
+<p><strong>1. Instant answers to common questions.</strong> Prices, timings, location, and your most asked questions should be answered the moment they are asked, day or night, using your salon&#x27;s own information. A chatbot connected to your services and FAQs does this without your team touching the phone. If a question is unusual, it should pass to your team honestly instead of guessing, and save the customer&#x27;s details as a lead so nobody is lost.</p>
+<p><strong>2. Booking inside the chat.</strong> Instead of ten loose messages, the chat asks one thing at a time: name, phone number, service, date, and time. The customer answers in short messages, the way they naturally type. At the end, they get a clear confirmation of what was saved, and your team sees the appointment in a dashboard, ready to confirm. No forms, no app, no phone tag.</p>
+<p><strong>3. One dashboard for your team.</strong> Every lead, appointment, and conversation should land in one place that only your salon can see. Your team checks the dashboard, confirms bookings, and knows exactly who is coming, for what, and when. Nothing depends on whose phone the message arrived on.</p>
+<p><strong>4. Reminders that always go out.</strong> A short WhatsApp reminder before the appointment, sent from the dashboard with one tap, protects your diary. It also gives the customer an easy way to reschedule instead of simply not showing up, so the slot can be offered to someone else.</p>
+<p>This is the system Greetease gives salons. Your services, prices, and FAQs go into your own workspace, the chatbot answers and books from that information, and every appointment appears in your dashboard. Try the <a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">live demo</a> with the sample salon: ask a price, book a test appointment in the chat, and see how it looks from your team&#x27;s side.</p>
+<h2>What to prepare before you start</h2>
+<p>The setup is mostly writing down what you already know. List your services with prices and rough durations. Write your opening hours and location exactly as customers should see them. Note the questions you answer every day and the answers you give. That is the knowledge your chatbot needs, and because it only answers from your information, it will never invent a price you did not set.</p>
+<p>Start with your most popular services and your busiest days. You can add more services and questions later, in minutes, as you see what customers actually ask.</p>
+<h2>Keep the human touch where it matters</h2>
+<p>Automation should handle the repetitive parts, not replace your welcome. Your team still greets customers, advises on styles, handles special requests, and looks after the people in the chairs. The system simply makes sure no message waits, no booking gets lost between messages, and no chair sits empty because a reminder was forgotten.</p>
+<p>Salons grow on regulars and recommendations, and both start with a first booking that felt easy. Make the first message feel answered, the booking feel effortless, and the reminder feel thoughtful, and customers will do the rest.</p>
+<p><strong>See it working:</strong> Open the Greetease <a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">live demo</a>, chat with the sample salon, book a test appointment, and watch it land in the dashboard. Then imagine that same chat answering your customers tonight.</p>
+    <section class="card cta">
+      <h2>Try it on your own business</h2>
+      <p class="muted">Chat with a sample business in the live demo, book a test appointment,
+      and watch the lead appear in the dashboard. Or request a free chatbot
+      audit and we will show you where bookings are being lost.</p>
+      <a class="btn" href="https://ehti-shigri.github.io/frontdesk-ai/#demo">See the live demo</a>
+      <a class="btn ghost" href="https://ehti-shigri.github.io/frontdesk-ai/#home">Free chatbot audit</a>
+    </section>
+  </main>
+  <footer>
+    <a href="https://ehti-shigri.github.io/frontdesk-ai/">Home</a><a href="https://ehti-shigri.github.io/frontdesk-ai/#demo">Demo Page</a><a href="index.html">Blog</a><a href="https://ehti-shigri.github.io/frontdesk-ai/#home">Free chatbot audit</a>
+    <p>Greetease — greet every customer, with ease. Sample businesses are for
+    demonstration only. Card payments are handled by a secure payment
+    provider; card details never reach us.</p>
+  </footer>
+</div>
+</body>
+</html>
