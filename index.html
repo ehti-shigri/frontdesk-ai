@@ -1538,14 +1538,25 @@ function readRoute() {
     if (parts[1] && getClient(parts[1])) state.selectedClientId = parts[1];
     state.view = "chat";
     chatMessages = [];
-  } else if (["public", "admin", "client", "chat"].includes(parts[0])) {
-    state.view = parts[0];
+  } else if (parts[0] === "dashboard" || parts[0] === "login" || parts[0] === "admin" || parts[0] === "client") {
+    // Dashboard ka asal pata link mein nahi likhte.
+    // Login hai to usi ke role wala dashboard, warna login page.
+    state.view = session ? (session.role === "admin" ? "admin" : "client") : "admin";
+  } else if (["public", "home", "about", "faqs", "demo", "chat", "guide", "privacy", "terms"].includes(parts[0])) {
+    state.view = parts[0] === "home" ? "public" : parts[0];
   }
 }
 
 // Screen badle to link bhi usi ke mutabiq kar do.
 function writeRoute() {
-  var hash = "#" + state.view;
+  var hash;
+  if (state.view === "admin" || state.view === "client") {
+    hash = session ? "#dashboard" : "#login";
+  } else if (state.view === "public") {
+    hash = "#home";
+  } else {
+    hash = "#" + state.view;
+  }
   if (state.view === "chat") hash += "/" + selectedClient().id;
   if (window.location.hash !== hash) {
     history.replaceState(null, "", hash);
@@ -1563,71 +1574,6 @@ function renderAboutPage() {
       '<h1 style="margin:14px 0 10px">Greetease — greet every customer, with ease.</h1>' +
       '<p class="muted">Greetease clinics, salons, restaurants aur local businesses ke liye AI front desk hai. Jab aap ki team busy ho ya business band ho, Greetease website aur WhatsApp par customer ko foran jawab deta hai, prices aur timings batata hai, appointment book karta hai aur har lead aap ke dashboard mein save kar deta hai.</p>' +
       '<p class="muted">Har business ko apna alag dashboard milta hai jahan sirf usi ka data hota hai: leads, appointments, conversations, services aur FAQs. Setup hum kar ke dete hain, aap ki team ko koi technical kaam nahi karna parta.</p>' +
-      '<div class="row-actions" style="margin-top:16px">' +
-        '<button class="btn" data-action="go" data-view="demo">Demo dekho</button>' +
-        '<button class="btn ghost" data-action="go" data-view="chat">Chatbot test karo</button>' +
-      '</div>' +
-    '</section></main>'
-  );
-}
-
-// FAQs page: hamare apne aam sawal jawab.
-function renderFaqPage() {
-  var faqs = [
-    ["Greetease kya karta hai?", "Ye aap ki website aur WhatsApp par customer ke sawalon ka foran jawab deta hai, prices aur timings batata hai, appointment book karta hai aur har lead dashboard mein save karta hai."],
-    ["Setup mein kitna waqt lagta hai?", "Aap apni services, prices, timings aur FAQs bhej dein, aam tor par ek din mein aap ka chatbot tayyar ho jata hai."],
-    ["Kya mujhe technical kaam karna parega?", "Nahi. Website par ek chhota sa code lagana hota hai, us ki guide hum dete hain aur chahen to hum khud laga dete hain."],
-    ["Agar chatbot ko jawab na aye to?", "Woh guess nahi karta. Customer ka naam aur number le kar lead bana deta hai taake aap ki team khud rabta kar le."],
-    ["Mera data kis ko dikhega?", "Sirf aap ko. Har client ka dashboard alag hai aur login ke baghair koi andar nahi ja sakta."],
-    ["Payment kaise hoti hai?", "Card se mehfooz payment provider ke zariye. Card ki detail hamare paas nahi aati. Setup se pehle sab kuch wazeh bata diya jata hai."]
-  ];
-  var cards = faqs.map(function (item) {
-    return '<article class="card"><h3 style="margin:0 0 8px">' + escapeHtml(item[0]) + '</h3><p class="muted">' + escapeHtml(item[1]) + '</p></article>';
-  }).join("");
-  return (
-    '<main class="page"><div class="page-head"><div><h1>FAQs</h1>' +
-    '<p>Aam sawalon ke jawab. Aur kuch poochna ho to free audit form bhar dein.</p></div></div>' +
-    '<section class="grid">' + cards + '</section></main>'
-  );
-}
-
-// Demo Page: sample businesses jin par chatbot test kar sakte hain.
-function renderDemoPage() {
-  var cards = state.clients.map(function (client) {
-    return (
-      '<article class="card business-card" style="--brand:' + escapeHtml(client.color) + '">' +
-        '<span class="tag">' + escapeHtml(client.type) + " · " + escapeHtml(client.city) + "</span>" +
-        '<h3 style="margin-top:14px">' + escapeHtml(client.name) + "</h3>" +
-        '<p class="muted">' + escapeHtml(client.timings) + "<br>" + escapeHtml(client.location) + "</p>" +
-        '<button class="btn" data-action="open-chat" data-id="' + client.id + '">Is ka chatbot test karo</button>' +
-      "</article>"
-    );
-  }).join("");
-  return (
-    '<main class="page"><div class="page-head"><div><h1>Demo Page</h1>' +
-    '<p>Ye sample businesses hain. Kisi par bhi click karke asal chatbot test karein: price poochein, timing poochein, appointment book karein.</p></div></div>' +
-    '<section class="grid">' + cards + '</section></main>'
-  );
-}
-
-/* ---------------- 6. Login ---------------- */
-
-// Login wala page banao.
-function renderLogin() {
-  return (
-    '<main class="page"><section class="card" style="max-width:520px;margin:36px auto">' +
-      "<h1 style=\"font-size:30px;margin:0 0 8px\">Login / Sign Up</h1>" +
-      '<p class="muted">Ek hi login hai: Admin login kare to Admin Dashboard khulega, Client login kare to us ka apna dashboard khulega.</p>' +
-      '<form id="loginForm" class="form-grid">' +
-        '<div class="full">' + field("Email", "email", "admin@greetease.com", true, "email") + "</div>" +
-        '<div class="full">' + field("Password", "password", "Password", true, "password") + "</div>" +
-        '<div class="full"><button class="btn" type="submit" style="width:100%">Login</button></div>' +
-      "</form>" +
-      '<div class="row-actions" style="margin-top:16px">' +
-        '<button class="btn ghost" data-action="demo-admin">Demo Admin login</button>' +
-        '<button class="btn ghost" data-action="demo-client">Demo Client login</button>' +
-      "</div>" +
-      '<p class="muted small">Demo passwords: Admin <strong>admin123</strong> · Client <strong>client123</strong></p>' +
       '<p class="muted small">Naya business hai? Sign up ke liye pehle free audit form bharo, hum aap ka workspace bana kar login bhej dein ge.</p>' +
       '<button class="btn ghost" data-action="go" data-view="public">Free audit ke liye jao</button>' +
     "</section></main>"
