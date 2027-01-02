@@ -901,8 +901,11 @@ function fdRequest(path, options) {
     headers: headers,
     body: options.body ? JSON.stringify(options.body) : undefined
   }).then(function (response) {
+    // Save wali request par database khali jawab bhej sakta hai.
+    // Khali jawab ko ghalti mat samjho, kaam ho gaya hai.
     if (response.status === 204) return null;
-    return response.json().then(function (data) {
+    return response.text().then(function (text) {
+      var data = text ? JSON.parse(text) : null;
       if (!response.ok) {
         var message = (data && (data.message || data.msg || data.error_description || data.error)) ||
           "Something went wrong. Please try again.";
