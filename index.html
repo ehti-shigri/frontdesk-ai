@@ -863,10 +863,9 @@ function fdLoadSession() {
     if (!saved) return null;
     var session = JSON.parse(saved);
     // Token ki muddat khatam ho to login khatam samjho.
-    if (session.expiresAt && Date.now() > session.expiresAt) {
-      fdSaveSession(null);
-      return null;
-    }
+    // Token khatam ho to istemal na karo, lekin refresh token
+    // mat mitao: fdRefreshSession usi se naya token layega.
+    if (session.expiresAt && Date.now() > session.expiresAt) return null;
     return session;
   } catch (error) {
     return null;
@@ -1119,7 +1118,9 @@ function fdSaveLead(clientId, lead) {
   if (!fdIsLiveMode()) return Promise.resolve(null);
   return fdRequest("/rest/v1/leads", {
     method: "POST",
-    prefer: "return=representation",
+    // Public banda lead bhej sakta hai, parh nahi sakta, is liye
+    // row wapas mat mango warna database mana kar dega.
+    prefer: "return=minimal",
     body: {
       client_id: clientId,
       name: lead.name || "",
@@ -1136,7 +1137,7 @@ function fdSaveAppointment(clientId, appointment) {
   if (!fdIsLiveMode()) return Promise.resolve(null);
   return fdRequest("/rest/v1/appointments", {
     method: "POST",
-    prefer: "return=representation",
+    prefer: "return=minimal",
     body: {
       client_id: clientId,
       name: appointment.name || "",
@@ -1154,6 +1155,7 @@ function fdSaveConversation(clientId, conversation) {
   if (!fdIsLiveMode()) return Promise.resolve(null);
   return fdRequest("/rest/v1/conversations", {
     method: "POST",
+    prefer: "return=minimal",
     body: {
       client_id: clientId,
       customer: conversation.customer || "",
@@ -1173,6 +1175,7 @@ function fdSaveAuditLead(audit) {
   if (!fdIsLiveMode()) return Promise.resolve(null);
   return fdRequest("/rest/v1/audit_leads", {
     method: "POST",
+    prefer: "return=minimal",
     body: {
       business: audit.business || "",
       name: audit.name || "",
@@ -1279,7 +1282,7 @@ function fdUpdateClientSettings(clientId, settings) {
 function fdLoadPublicBusinesses() {
   if (!fdIsLiveMode()) return Promise.resolve(null);
   return fdRequest("/rest/v1/clients?status=eq.Active" +
-    "&select=id,name,type,city,phone,timings,location,status,color&order=created_at.desc")
+    "&select=id,name,type,city,phone,timings,location,status,color&order=name")
     .then(function (rows) {
       return Promise.all(rows.map(function (row) {
         return fdLoadPublicBusiness(row.id);
@@ -1963,7 +1966,9 @@ function loadLiveData() {
       state.clients.forEach(function (client) { client.isDemo = true; });
       state.selectedClientId = state.clients[0].id;
     } else if (session) {
-      showToast("Could not load your data. Please refresh and try again.");
+      showToast("Could not load your data from the database. Please check your connection and refresh.");
+    } else {
+      showToast("Live businesses could not load, so sample businesses are shown. Please refresh to try again.");
     }
   }).then(function () { liveLoading = false; });
 }
@@ -2157,6 +2162,7 @@ function renderFooter() {
           "<h4>Product</h4>" +
           '<button data-action="go" data-view="demo">Live demo</button>' +
           '<button data-action="go" data-view="chat">Test chatbot</button>' +
+          '<button data-action="go" data-view="public" data-scroll="case-studies">Case studies</button>' +
           '<button data-action="go" data-view="admin">Login / Sign Up</button>' +
         "</nav>" +
 
@@ -2307,6 +2313,24 @@ function renderPublicPage() {
         featureCard("Reminders & Export", "WhatsApp reminder links and one-click CSV export for Google Sheets.") +
       "</section>" +
 
+
+      '<h2 class="section-title reveal" id="case-studies">Case studies</h2>' +
+      '<p class="section-sub">Demo examples showing how Greetease would work for each business type. These are not real clients or testimonials yet — your business could be the first.</p>' +
+      '<section class="grid grid-3">' +
+        caseStudyCard("Dental clinic",
+          "Patients message after closing time to ask prices and book check-ups. Replies wait until morning, and many patients book elsewhere.",
+          "Greetease answers prices and timings instantly, books the appointment in chat and saves the patient as a lead for the clinic team.",
+          "Expected result: fewer missed enquiries and a dashboard list of patients to confirm each morning.") +
+        caseStudyCard("Salon",
+          "Staff are with clients all day, so WhatsApp questions about services, prices and free slots sit unanswered for hours.",
+          "Greetease shares the price list, offers booking in English or Roman Urdu and saves every enquiry with a phone number.",
+          "Expected result: bookings captured during busy hours without pulling staff away from clients.") +
+        caseStudyCard("Restaurant",
+          "Diners ask about the menu, opening hours and table booking in the evening rush, when nobody can reply quickly.",
+          "Greetease answers menu and timing questions, takes the booking details and passes the lead to the restaurant dashboard.",
+          "Expected result: table enquiries answered in seconds, even at peak time.") +
+      "</section>" +
+
       '<h2 class="section-title reveal" id="pricing">Simple pricing</h2>' +
       '<p class="section-sub">Final price is confirmed before setup. No hidden charges.</p>' +
       '<section class="grid grid-3">' +
@@ -2342,6 +2366,20 @@ function priceCard(name, price, text) {
   var suffix = price.charAt(0) === "$" ? '<span class="small muted"> / month</span>' : "";
   return '<article class="card reveal tilt"><span class="tag">' + name + '</span><div class="price" style="margin:14px 0 8px">' +
     price + suffix + '</div><p class="muted">' + text + "</p></article>";
+}
+
+// Demo case study card: masla, hal, expected result.
+// Saaf "Demo example" label hai, asal client ka dawa nahi.
+function caseStudyCard(type, problem, solution, result) {
+  return '<article class="card faq-item reveal">' +
+    '<button class="faq-q" aria-expanded="false"><span>' + escapeHtml(type) +
+    ' <span class="tag">Demo example</span></span>' +
+    '<span class="faq-icon" aria-hidden="true">+</span></button>' +
+    '<div class="faq-a" hidden>' +
+    '<p class="muted"><strong>The problem:</strong> ' + escapeHtml(problem) + "</p>" +
+    '<p class="muted" style="margin-top:10px"><strong>What Greetease does:</strong> ' + escapeHtml(solution) + "</p>" +
+    '<p class="muted" style="margin-top:10px">' + escapeHtml(result) + "</p>" +
+    "</div></article>";
 }
 
 // Ginti wala chhota card (animated counter ke liye).
